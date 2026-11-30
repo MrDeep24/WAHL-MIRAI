@@ -1,4 +1,4 @@
-## .gitignore para Wahl Mirai (ASP.NET Core 9.0, MySQL, Android y herramientas)
+## .gitignore para Wahl Mirai (ASP.NET Core 9.0, MySQL, .NET MAUI y herramientas)
 
 # Archivos compilados y carpetas de salida (.NET)
 bin/
@@ -80,19 +80,18 @@ graphify-out/cache/
 graphify-out/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/
 graphify-out/converted/
 
-# App Móvil Android / Kotlin / Gradle (WahlMirai.Movil)
-**/.gradle/
-**/.kotlin/
-**/local.properties
-WahlMirai.Movil/**/build/
-WahlMirai.Movil/captures/
-WahlMirai.Movil/**/.externalNativeBuild/
-WahlMirai.Movil/**/.cxx/
-*.iml
-*.hprof
+# App Móvil .NET MAUI (WahlMirai.Movil)
+AppPackages/
+BundleArtifacts/
+**/AppPackages/
+**/BundleArtifacts/
 *.apk
 *.ap_
 *.aab
 *.dex
+*.ipa
+*.msix
+*.appx
 *.keystore
 *.jks
+*.mobileprovision

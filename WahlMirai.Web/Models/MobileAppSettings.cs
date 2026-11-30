@@ -9,12 +9,12 @@ public class MobileAppSettings
     /// <summary>
     /// URL directa de descarga del asset en GitHub Releases.
     /// </summary>
-    public string ApkDirectUrl { get; set; } = "https://github.com/MrDeep24/WAHL-MIRAI/releases/download/M%C3%B3vil/Wahl-Mirai.apk";
+    public string ApkDirectUrl { get; set; } = "https://github.com/MrDeep24/WAHL-MIRAI/releases/download/M%C3%B3vil/Wahl_Mirai.apk";
 
     /// <summary>
     /// Hash SHA-256 esperado del archivo APK para verificación de integridad.
     /// </summary>
-    public string Sha256 { get; set; } = "47a3dc458b070fd6b45608d9fc75d92d99938b7461e63a112a57a081ff5ade88";
+    public string Sha256 { get; set; } = "03bdd323aa7962a533930276aa6146697a47f3a6507a99b6d50e33e90bea95d0";
 
     /// <summary>
     /// Ruta relativa dentro de wwwroot para servir el APK en escenarios offline o de intranet.

@@ -63,7 +63,7 @@ public class HomeController : Controller
         // Prioridad 2 (Cloud / Internet): redirección directa a GitHub Releases
         var directUrl = !string.IsNullOrWhiteSpace(settings.ApkDirectUrl)
             ? settings.ApkDirectUrl
-            : (_configuration["MobileApp:ApkDirectUrl"] ?? "https://github.com/MrDeep24/WAHL-MIRAI/releases/download/M%C3%B3vil/Wahl-Mirai.apk");
+            : (_configuration["MobileApp:ApkDirectUrl"] ?? "https://github.com/MrDeep24/WAHL-MIRAI/releases/download/M%C3%B3vil/Wahl_Mirai.apk");
 
         _logger.LogInformation("Redirigiendo descarga de APK móvil a GitHub Releases: {DirectUrl}", directUrl);
         return Redirect(directUrl);
