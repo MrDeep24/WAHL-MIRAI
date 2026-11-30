@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M05 / M06 — Proceso de Votación Única y Escrutinio SignalR
+// Autor del módulo: Camilo Camelo
+// Descripción: Servicio transaccional de emisión de voto anónimo (RN-3) con
+//              separación física entre padrón y urna, y emisión en vivo SignalR.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using System.Security.Cryptography;
 using System.Text;
@@ -13,9 +20,15 @@ namespace WahlMirai.Web.Services;
 /// </summary>
 public sealed record CastVoteResult(bool Success, string? ErrorCode = null, string? ErrorMessage = null);
 
+/// <summary>
+/// Contrato de negocio para consulta de elecciones elegibles, emisión única de voto y candidatos.
+/// </summary>
 public interface IVotingService
 {
+    /// <summary>Verifica en <c>event_participations</c> si el elector ya sufragó en el evento.</summary>
     Task<bool> HasVotedAsync(int voterId, int eventId);
+
+    /// <summary>Registra el voto delegando en <see cref="CastVoteDetailedAsync"/>.</summary>
     Task<bool> CastVoteAsync(int voterId, int eventId, int candidateId, string ipAddress);
 
     /// <summary>
@@ -30,6 +43,7 @@ public interface IVotingService
             : new CastVoteResult(false, "VOTE_FAILED", "Hubo un problema al registrar tu voto. Es posible que ya hayas participado.");
     }
 
+    /// <summary>Obtiene eventos en etapa ACTIVA habilitados para el grado del elector.</summary>
     Task<List<VotingEvent>> GetActiveEventsForVoterAsync(int voterId);
     /// <summary>
     /// Returns all voting events visible on the elector dashboard:
@@ -38,10 +52,15 @@ public interface IVotingService
     /// Events with status ELIMINADO are never included.
     /// </summary>
     Task<List<VotingEvent>> GetEventsForVoterDashboardAsync(int voterId);
+    /// <summary>Lista candidatos aprobados (y voto en blanco) ordenados para el tarjetón.</summary>
     Task<List<Candidate>> GetCandidatesForEventAsync(int eventId);
+    /// <summary>Devuelve el nombre textual del grado escolar del elector.</summary>
     Task<string?> GetVoterGradeNameAsync(int voterId);
 }
 
+/// <summary>
+/// Implementación principal del motor de votación segura, anónima y en tiempo real.
+/// </summary>
 public class VotingService : IVotingService
 {
     private readonly WahlMiraiDbContext _context;
@@ -49,6 +68,9 @@ public class VotingService : IVotingService
     private readonly IHubContext<ResultsHub> _hubContext;
     private readonly TimeProvider _timeProvider;
 
+    /// <summary>
+    /// Inicializa el servicio de votación con EF Core, auditoría, Hub SignalR y reloj inyectable.
+    /// </summary>
     public VotingService(WahlMiraiDbContext context, IAuditService auditService, IHubContext<ResultsHub> hubContext, TimeProvider? timeProvider = null)
     {
         _context = context;
@@ -57,6 +79,9 @@ public class VotingService : IVotingService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Comprueba si existe registro de participación del elector para el evento dado.
+    /// </summary>
     public async Task<bool> HasVotedAsync(int voterId, int eventId)
     {
         return await _context.VoterEventParticipations

@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M04 — Autopostulación y Revisión de Candidaturas (Administración)
+// Autor del módulo: Camilo Camelo
+// Descripción: Contratos y DTOs para consultar postulaciones, verificar
+//              requisitos documentales y dictaminar aprobaciones o rechazos.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -5,6 +12,7 @@ using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Services;
 
+/// <summary>Estado de carga de un requisito documental para un aspirante.</summary>
 public class RequirementCheckDto
 {
     public uint RequirementId { get; set; }

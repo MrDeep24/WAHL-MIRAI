@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M03 — Gestión de Elecciones, Cargos y Etapas
+// Autor del módulo: Camilo Camelo
+// Descripción: Implementación de la lógica de negocio para crear, editar y
+//              transicionar automáticamente las etapas electorales (RN-12, RN-7.2).
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,12 +16,19 @@ using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Services;
 
+/// <summary>
+/// Servicio principal de administración de elecciones estudiantiles, control de ventanas
+/// cronológicas contiguas y generación automática de voto en blanco.
+/// </summary>
 public class EventService : IEventService
 {
     private readonly WahlMiraiDbContext _context;
     private readonly IAuditService _auditService;
     private readonly TimeProvider _timeProvider;
 
+    /// <summary>
+    /// Inicializa el servicio de eventos con acceso a BD, auditoría y reloj inyectable.
+    /// </summary>
     public EventService(WahlMiraiDbContext context, IAuditService auditService, TimeProvider? timeProvider = null)
     {
         _context = context;
@@ -22,6 +36,9 @@ public class EventService : IEventService
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>
+    /// Recupera todas las elecciones vigentes sincronizando su estado actual antes de retornar.
+    /// </summary>
     public async Task<List<VotingEvent>> GetEventsAsync()
     {
         var events = await _context.VotingEvents
@@ -35,6 +52,9 @@ public class EventService : IEventService
         return events;
     }
 
+    /// <summary>
+    /// Consulta una elección puntual con sus candidatos activos, propuestas y grados habilitados.
+    /// </summary>
     public async Task<VotingEvent?> GetEventByIdAsync(uint id)
     {
         var ev = await _context.VotingEvents
@@ -53,6 +73,10 @@ public class EventService : IEventService
         return ev;
     }
 
+    /// <summary>
+    /// Valida ventanas de etapa, verifica exclusividad de cargo activo, crea la elección
+    /// y genera automáticamente la casilla institucional de Voto en Blanco.
+    /// </summary>
     public async Task<VotingEvent> CreateEventAsync(VotingEvent newEvent, List<byte> gradeIds, string clientIp)
     {
         if (newEvent.ElectionType != "PERSONAS")
@@ -64,6 +88,7 @@ public class EventService : IEventService
 
         if (newEvent.ElectionType == "PERSONAS")
         {
+            // Impide abrir dos votaciones simultáneas para el mismo cargo electoral.
             var nowTime = _timeProvider.GetLocalNow().DateTime;
             var activeEvents = await _context.VotingEvents
                 .Include(e => e.Position)
@@ -114,6 +139,9 @@ public class EventService : IEventService
         return newEvent;
     }
 
+    /// <summary>
+    /// Actualiza fechas, descripción y grados de una elección mientras no se encuentre FINALIZADA.
+    /// </summary>
     public async Task<VotingEvent?> UpdateEventAsync(VotingEvent updatedEvent, List<byte> gradeIds, string clientIp)
     {
         var existing = await _context.VotingEvents
@@ -191,6 +219,9 @@ public class EventService : IEventService
         return existing;
     }
 
+    /// <summary>
+    /// Marca la elección como ELIMINADO (borrado lógico RN-7.1) y asienta auditoría.
+    /// </summary>
     public async Task<bool> SoftDeleteEventAsync(uint id, string clientIp)
     {
         var ev = await _context.VotingEvents.FindAsync(id);
@@ -205,6 +236,9 @@ public class EventService : IEventService
         return true;
     }
 
+    /// <summary>
+    /// Registra un candidato directamente (validando grado 11 si el cargo es Personero).
+    /// </summary>
     public async Task<Candidate> AddCandidateAsync(uint eventId, uint voterId, string? slogan, string? photoUrl, string clientIp)
     {
         var ev = await _context.VotingEvents
@@ -331,6 +365,10 @@ public class EventService : IEventService
         }
     }
 
+    /// <summary>
+    /// Valida que las tres etapas (Inscripción, Propuestas y Votación) sean contiguas
+    /// y que la votación ocurra dentro de un único día calendario (RN-12).
+    /// </summary>
     private static void ValidateStageWindows(VotingEvent ev, bool isNew, DateTime now)
     {
         if (ev.ElectionType != "PERSONAS")
@@ -377,6 +415,10 @@ public class EventService : IEventService
         _ => 0
     };
 
+    /// <summary>
+    /// Calcula el estado vigente de la elección comparando la hora actual contra las
+    /// ventanas de etapa, garantizando progresión monótona (nunca regresa a PROGRAMADA).
+    /// </summary>
     public static string CalculateStatus(VotingEvent ve, DateTime now)
     {
         if (ve.Status == "ELIMINADO") return "ELIMINADO";

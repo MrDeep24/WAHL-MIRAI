@@ -1,3 +1,11 @@
+// ============================================================================
+// Módulo: M04 — Autopostulación y Revisión de Candidaturas (Administración)
+// Autor del módulo: Camilo Camelo
+// Descripción: Controlador para que ADMIN y SUPER_ADMIN revisen soportes
+//              cifrados (.enc), aprueben (con o sin excepción), rechacen o
+//              retiren candidaturas.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +19,9 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Controlador administrativo de dictamen y entrega de soportes de candidaturas (M04).
+/// </summary>
 [Authorize(Roles = "ADMIN,SUPER_ADMIN")]
 public class AdminCandidatesController : Controller
 {
@@ -20,6 +31,9 @@ public class AdminCandidatesController : Controller
     private readonly IDocumentEncryptionService _docEncryptor;
     private readonly IConfiguration _config;
 
+    /// <summary>
+    /// Inyecta servicios de revisión, eventos, contexto de datos y cifrado de documentos.
+    /// </summary>
     public AdminCandidatesController(
         ICandidateReviewService candidateReviewService,
         IEventService eventService,
@@ -34,11 +48,17 @@ public class AdminCandidatesController : Controller
         _config = config;
     }
 
+    /// <summary>
+    /// Redirige al panel de elecciones desde donde se inspeccionan las postulaciones por evento.
+    /// </summary>
     public IActionResult Index()
     {
         return RedirectToAction("Index", "AdminEvents");
     }
 
+    /// <summary>
+    /// Devuelve en JSON el detalle completo de un aspirante (propuestas, plan y soportes).
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetCandidateDetail(uint id)
     {
@@ -109,6 +129,9 @@ public class AdminCandidatesController : Controller
         return File(fileBytes, contentType);
     }
 
+    /// <summary>
+    /// Aprueba una candidatura (opcionalmente bajo excepción documentada según RN-10.1).
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Approve(uint candidateId, bool withExceptions, string? exceptionsDetail, string? returnUrl = null)
     {
@@ -133,6 +156,9 @@ public class AdminCandidatesController : Controller
         return RedirectToAction("Index", "AdminEvents");
     }
 
+    /// <summary>
+    /// Rechaza una candidatura con motivo obligatorio, permitiendo o no subsanación por el estudiante.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Reject(uint candidateId, string rejectionReason, bool allowCorrection = false, string? returnUrl = null)
     {
@@ -157,6 +183,9 @@ public class AdminCandidatesController : Controller
         return RedirectToAction("Index", "AdminEvents");
     }
 
+    /// <summary>
+    /// Retira de forma definitiva una candidatura aprobada antes de que el tarjetón cierre.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Withdraw(uint candidateId, string reason, string? returnUrl = null)
     {
@@ -179,6 +208,9 @@ public class AdminCandidatesController : Controller
         return RedirectToAction("Index", "AdminEvents");
     }
 
+    /// <summary>
+    /// Obtiene el identificador del administrador en sesión para registrar quién dictamina.
+    /// </summary>
     private async Task<uint> GetValidAdminVoterIdAsync()
     {
         if (uint.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out uint parsedId))

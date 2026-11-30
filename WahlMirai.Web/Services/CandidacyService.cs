@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M04 — Autopostulación y Revisión de Candidaturas
+// Autor del módulo: Camilo Camelo
+// Descripción: Servicio de dominio para validar elegibilidad, almacenar
+//              propuestas, cifrar soportes (.enc) en App_Data y auditar envíos.
+// ============================================================================
+
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System;
@@ -8,8 +15,10 @@ using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Services;
 
-
-
+    /// <summary>
+    /// Gestiona la autopostulación de electores en etapa INSCRIPCION, incluyendo
+    /// reenvío por subsanación y cifrado de fotografía, plan de gobierno y soportes.
+    /// </summary>
     public class CandidacyService(
         IConfiguration config,
         IDocumentEncryptionService docEncryptor,
@@ -27,6 +36,10 @@ namespace WahlMirai.Web.Services;
 
         // ─── Eligible Events ──────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Lista elecciones abiertas en etapa INSCRIPCION compatibles con el grado del elector
+    /// (restringiendo Personería a último grado y habilitando reintento si hubo subsanación).
+    /// </summary>
     public async Task<List<PostulableEventDto>> GetEligibleEventsForPostulationAsync(int voterId)
     {
         var voter = await _context.Voters.Include(v => v.Grade).FirstOrDefaultAsync(v => v.Id == (uint)voterId);
@@ -84,6 +97,9 @@ namespace WahlMirai.Web.Services;
 
     // ─── Form Detail ──────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Carga los datos del cargo y los requisitos documentales para renderizar el formulario.
+    /// </summary>
     public async Task<PostulationFormDto?> GetPostulationFormDetailAsync(int eventId, int voterId)
     {
         var ve = await _context.VotingEvents
@@ -122,6 +138,10 @@ namespace WahlMirai.Web.Services;
 
     // ─── Submit Postulation ───────────────────────────────────────────────────
 
+    /// <summary>
+    /// Valida requisitos obligatorios, formatos/tamaños, cifra archivos como .enc en disco,
+    /// persiste propuestas/documentos en BD y asienta el evento de auditoría.
+    /// </summary>
     public async Task<PostulationResult> SubmitPostulationAsync(
         PostulationSubmitDto dto, int voterId, string clientIp, string webRootPath)
     {

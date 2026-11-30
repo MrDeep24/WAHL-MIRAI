@@ -1,18 +1,29 @@
+// ============================================================================
+// Módulo: Transversal — Manejo Amigable de Errores HTTP (400–500)
+// Descripción: Presenta páginas de error amigables y respuestas JSON limpias
+//              para solicitudes AJAX sin filtrar trazas técnicas al cliente.
+// ============================================================================
+
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using WahlMirai.Web.ViewModels;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Controlador encargado de renderizar vistas de error HTTP y respuestas AJAX genéricas.
+/// </summary>
 public class ErrorController : Controller
 {
     private readonly ILogger<ErrorController> _logger;
 
+    /// <summary>Inicializa el controlador con el logger de eventos HTTP.</summary>
     public ErrorController(ILogger<ErrorController> logger)
     {
         _logger = logger;
     }
 
+    /// <summary>Atiende códigos de estado HTTP (400, 401, 403, 404, 500) y registra advertencias.</summary>
     [Route("Error/{code:int?}")]
     public IActionResult Index(int? code)
     {

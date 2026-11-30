@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M06 — Escrutinio y Resultados en Tiempo Real
+// Autor del módulo: Camilo Camelo
+// Descripción: Controlador encargado de validar las reglas de visibilidad de
+//              escrutinio (RN-4, RN-4.1, RN-5) y servir conteos desde vw_vote_counts.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -7,18 +14,27 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Expone la pantalla de resultados en vivo y el endpoint JSON de consulta periódica.
+/// </summary>
 [Authorize]
 public class ResultsController : Controller
 {
     private readonly WahlMiraiDbContext _context;
     private readonly IVotingService _votingService;
 
+    /// <summary>
+    /// Inicializa el controlador con el contexto de vistas SQL y el servicio de votación.
+    /// </summary>
     public ResultsController(WahlMiraiDbContext context, IVotingService votingService)
     {
         _context = context;
         _votingService = votingService;
     }
 
+    /// <summary>
+    /// Muestra los resultados aplicando las reglas de acceso RN-4 (votó), RN-4.1 (finalizada) y RN-5 (admin).
+    /// </summary>
     public async Task<IActionResult> Index(int id) // id is eventId
     {
         var votingEvent = await _context.VotingEvents.FindAsync((uint)id);
@@ -80,6 +96,9 @@ public class ResultsController : Controller
         return View(results);
     }
 
+    /// <summary>
+    /// Endpoint JSON de respaldo para refrescar el conteo en vivo aplicando los mismos controles de acceso.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetLiveData(int id)
     {

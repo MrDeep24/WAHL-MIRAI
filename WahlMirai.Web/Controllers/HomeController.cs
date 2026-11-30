@@ -1,3 +1,9 @@
+// ============================================================================
+// Módulo: Público — Portada Institucional y Descarga de App Móvil (APK)
+// Descripción: Gestiona la página de inicio y la descarga directa del APK
+//              móvil (priorizando archivo local y con respaldo en GitHub Releases).
+// ============================================================================
+
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -5,6 +11,9 @@ using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Controlador público principal de Wahl Mirai (portada, privacidad y descarga APK).
+/// </summary>
 public class HomeController : Controller
 {
     private readonly IWebHostEnvironment _environment;
@@ -12,6 +21,7 @@ public class HomeController : Controller
     private readonly IOptions<MobileAppSettings> _mobileAppOptions;
     private readonly ILogger<HomeController> _logger;
 
+    /// <summary>Inyecta entorno, configuración de app móvil y registrador.</summary>
     public HomeController(
         IWebHostEnvironment environment,
         IConfiguration configuration,
@@ -24,16 +34,19 @@ public class HomeController : Controller
         _logger = logger;
     }
 
+    /// <summary>Muestra la portada institucional con acceso a votación y descarga móvil.</summary>
     public IActionResult Index()
     {
         return View();
     }
 
+    /// <summary>Renderiza la vista de privacidad asociada al portal principal.</summary>
     public IActionResult Privacy()
     {
         return View();
     }
 
+    /// <summary>Sirve el APK oficial desde wwwroot/downloads o redirige al release configurado.</summary>
     [HttpGet("descargar-app")]
     public IActionResult DescargarApp()
     {

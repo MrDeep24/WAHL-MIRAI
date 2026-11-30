@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M02 — Gestión del Censo Electoral, Lista Blanca y Promoción Anual
+// Descripción: Controlador administrativo para consultar el censo paginado,
+//              editar/inactivar electores, administrar la lista blanca,
+//              importar archivos CSV y ejecutar la promoción anual de grados.
+// ============================================================================
+
 using System.Security.Claims;
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
@@ -8,6 +15,9 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Consola administrativa del censo electoral y lista blanca (<c>ADMIN</c> / <c>SUPER_ADMIN</c>).
+/// </summary>
 [Authorize(Roles = "ADMIN,SUPER_ADMIN")]
 public class AdminCensusController : Controller
 {
@@ -16,6 +26,9 @@ public class AdminCensusController : Controller
     private readonly IDocumentEncryptionService _encryptionService;
     private readonly WahlMiraiDbContext _context;
 
+    /// <summary>
+    /// Inyecta servicios de censo, promoción anual, cifrado de documentos y DbContext.
+    /// </summary>
     public AdminCensusController(
         ICensusService censusService,
         IPromotionService promotionService,
@@ -36,6 +49,9 @@ public class AdminCensusController : Controller
 
     // ── Censo Activo (Paginado) ───────────────────────────────────────────────────
 
+    /// <summary>
+    /// Muestra el padrón paginado de usuarios con filtros de búsqueda, grado, estado y rol.
+    /// </summary>
     public async Task<IActionResult> Index(
         string? search = null,
         string? grade = null,
@@ -56,6 +72,7 @@ public class AdminCensusController : Controller
         return View(pagedVoters);
     }
 
+    /// <summary>Devuelve en JSON el detalle de un usuario del censo para el modal de edición.</summary>
     [HttpGet]
     public async Task<IActionResult> GetVoterDetails(int id)
     {
@@ -64,6 +81,7 @@ public class AdminCensusController : Controller
         return Json(voter);
     }
 
+    /// <summary>Actualiza datos personales, grado, estado o documento de un usuario del censo.</summary>
     [HttpPost]
     public async Task<IActionResult> EditVoter(int id, string document, string fullName, string contactEmail, byte? gradeId, byte roleId, string status, bool excluirDePromocion)
     {
@@ -82,6 +100,7 @@ public class AdminCensusController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Realiza la baja lógica (ELIMINADO) de un usuario e invalida su sesión (RN-14).</summary>
     [HttpPost]
     public async Task<IActionResult> DeleteVoter(int id)
     {
@@ -92,6 +111,7 @@ public class AdminCensusController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Restaura un usuario previamente eliminado lógicamente a estado ACTIVO.</summary>
     [HttpPost]
     public async Task<IActionResult> RestoreVoter(int id)
     {
@@ -102,6 +122,7 @@ public class AdminCensusController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>Genera una nueva contraseña temporal aleatoria y la encola para envío por correo.</summary>
     [HttpPost]
     public async Task<IActionResult> ResetPassword(int id)
     {
@@ -114,6 +135,7 @@ public class AdminCensusController : Controller
 
     // ── M02: Lista Blanca (Pendientes por reclamar) ───────────────────────────────
 
+    /// <summary>Lista las entradas de lista blanca aún pendientes de auto-registro por parte del estudiante.</summary>
     [HttpGet]
     public async Task<IActionResult> PendingWhitelist(
         string? search = null,
@@ -215,6 +237,7 @@ public class AdminCensusController : Controller
 
     // ── Carga Masiva CSV ─────────────────────────────────────────────────────────
 
+    /// <summary>Procesa la carga masiva de estudiantes autorizados en formato CSV (RFC 4180).</summary>
     [HttpPost]
     public async Task<IActionResult> CargaCsv(IFormFile csvFile, string? returnUrl = null)
     {
@@ -278,6 +301,7 @@ public class AdminCensusController : Controller
 
     // ── Promoción de Grado ───────────────────────────────────────────────────────
 
+    /// <summary>Previsualiza cuántos electores serán promovidos o egresados antes de ejecutar la promoción.</summary>
     [HttpGet]
     public async Task<IActionResult> PromotionPreview()
     {
@@ -285,6 +309,7 @@ public class AdminCensusController : Controller
         return PartialView("_PromotionModal", preview);
     }
 
+    /// <summary>Ejecuta la promoción anual de grados escolares y marca egresados del último grado.</summary>
     [HttpPost]
     public async Task<IActionResult> RunPromotion(bool force = false)
     {

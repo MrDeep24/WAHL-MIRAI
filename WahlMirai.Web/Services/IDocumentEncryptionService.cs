@@ -1,3 +1,8 @@
+// ============================================================================
+// Módulo: M04 / Seguridad — Cifrado AES-256 (Data Protection API)
+// Autor del módulo: Camilo Camelo
+// ============================================================================
+
 namespace WahlMirai.Web.Services;
 
 /// <summary>

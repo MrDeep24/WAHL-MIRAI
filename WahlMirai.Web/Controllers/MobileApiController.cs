@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: API Móvil — Integración App .NET MAUI / Android (/api/mobile/*)
+// Descripción: Expone endpoints REST autenticados mediante tokens Bearer
+//              cifrados con Data Protection API, aplicando sesión única (RN-14),
+//              voto anónimo (RN-3) y visibilidad de resultados (RN-4/4.1).
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc;
@@ -9,6 +16,9 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Controlador API REST para la aplicación móvil oficial Wahl Mirai.
+/// </summary>
 [ApiController]
 [Route("api/mobile")]
 [AllowAnonymous]
@@ -27,6 +37,9 @@ public class MobileApiController : ControllerBase
     private readonly ILogger<MobileApiController> _logger;
     private readonly TimeProvider _timeProvider;
 
+    /// <summary>
+    /// Inicializa la API móvil con servicios de autenticación, votación, sesión única y cifrado.
+    /// </summary>
     public MobileApiController(
         WahlMiraiDbContext context,
         IAuthService authService,
@@ -49,6 +62,7 @@ public class MobileApiController : ControllerBase
         _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
+    /// <summary>Comprueba disponibilidad del backend y túnel Cloudflare (<c>GET /api/mobile/health</c>).</summary>
     [HttpGet("health")]
     public IActionResult Health()
     {
@@ -60,6 +74,7 @@ public class MobileApiController : ControllerBase
         });
     }
 
+    /// <summary>Autentica por documento/contraseña, registra sesión única (RN-14) y emite token Bearer.</summary>
     [HttpPost("login")]
     [EnableRateLimiting("AuthLogin")]
     public async Task<IActionResult> Login([FromBody] MobileLoginRequest? request)
@@ -94,6 +109,7 @@ public class MobileApiController : ControllerBase
         ));
     }
 
+    /// <summary>Cierra la sesión móvil invalidando el sello activo en memoria.</summary>
     [HttpPost("logout")]
     public async Task<IActionResult> Logout()
     {
@@ -106,6 +122,7 @@ public class MobileApiController : ControllerBase
         return Ok(new { success = true });
     }
 
+    /// <summary>Devuelve el perfil del usuario autenticado descifrando su documento de identidad.</summary>
     [HttpGet("profile")]
     public async Task<IActionResult> GetProfile()
     {
@@ -118,6 +135,7 @@ public class MobileApiController : ControllerBase
         return Ok(MapUserDto(voter, plainDocument));
     }
 
+    /// <summary>Descifra y entrega archivos <c>.enc</c> (fotos/planes para electores; todos para admin).</summary>
     [HttpGet("media")]
     public async Task<IActionResult> ServeMedia([FromQuery] string? path)
     {
@@ -174,6 +192,7 @@ public class MobileApiController : ControllerBase
         return File(fileBytes, contentType);
     }
 
+    /// <summary>Lista las elecciones visibles para el usuario según su rol y grado escolar.</summary>
     [HttpGet("events")]
     public async Task<IActionResult> GetEvents()
     {
@@ -205,6 +224,7 @@ public class MobileApiController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Devuelve el detalle de una elección con candidatos, propuestas y conteos permitidos.</summary>
     [HttpGet("events/{id:int}")]
     public async Task<IActionResult> GetEventById(int id)
     {
@@ -237,6 +257,7 @@ public class MobileApiController : ControllerBase
         return Ok(dto);
     }
 
+    /// <summary>Registra el voto único anónimo desde la app móvil validando rol, etapa y candidato.</summary>
     [HttpPost("vote")]
     public async Task<IActionResult> CastVote([FromBody] MobileVoteRequest? request)
     {

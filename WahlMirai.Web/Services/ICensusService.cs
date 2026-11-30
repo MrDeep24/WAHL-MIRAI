@@ -1,3 +1,9 @@
+// ============================================================================
+// Módulo: M02 — Gestión del Censo Electoral y Lista Blanca
+// Descripción: Servicio de administración del padrón activo, lista blanca,
+//              importación CSV RFC 4180, cifrado de documento y revocación RN-14.
+// ============================================================================
+
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +12,7 @@ using WahlMirai.Web.ViewModels;
 
 namespace WahlMirai.Web.Services;
 
+/// <summary>Representa un error de validación detectado en una fila del CSV.</summary>
 public class CsvRowError
 {
     public int RowNumber { get; set; }
@@ -13,6 +20,7 @@ public class CsvRowError
     public string Reason { get; set; } = string.Empty;
 }
 
+/// <summary>Resumen estadístico de la importación masiva de lista blanca desde CSV.</summary>
 public class CsvImportResult
 {
     public int ProcessedCount { get; set; }
@@ -22,6 +30,7 @@ public class CsvImportResult
     public List<CsvRowError> Errors { get; set; } = new();
 }
 
+/// <summary>Proyección administrativa de un usuario del censo con su documento descifrado.</summary>
 public class VoterDetailDto
 {
     public uint Id { get; set; }
@@ -39,6 +48,7 @@ public class VoterDetailDto
     public DateTime? DeletedAt { get; set; }
 }
 
+/// <summary>Proyección administrativa de una entrada de lista blanca (<c>census_whitelist</c>).</summary>
 public class WhitelistDetailDto
 {
     public uint Id { get; set; }
@@ -55,6 +65,7 @@ public class WhitelistDetailDto
     public uint? ClaimedByUserId { get; set; }
 }
 
+/// <summary>Totales de cobertura de la lista blanca (cargados, reclamados y pendientes).</summary>
 public class WhitelistStatsDto
 {
     public int TotalUploaded { get; set; }
@@ -62,34 +73,57 @@ public class WhitelistStatsDto
     public int TotalPending { get; set; }
 }
 
+/// <summary>Fila parseada de un archivo CSV con su número de línea original.</summary>
 public class CsvRowData
 {
     public int RowNumber { get; set; }
     public List<string> Fields { get; set; } = new();
 }
 
+/// <summary>
+/// Contrato de negocio para consulta y mantenimiento del censo activo y lista blanca.
+/// </summary>
 public interface ICensusService
 {
+    /// <summary>Consulta la vista SQL <c>vw_active_census</c>.</summary>
     Task<List<VwActiveCensu>> GetActiveCensusAsync();
+    /// <summary>Obtiene el censo paginado de electores con filtros combinados.</summary>
     Task<PagedResult<VoterDetailDto>> GetVotersPagedAsync(string? search = null, string? grade = null, string? status = null, byte? roleId = null, int pageNumber = 1, int pageSize = 20);
+    /// <summary>Lista todos los electores que cumplen los filtros (sin paginación).</summary>
     Task<List<VoterDetailDto>> GetAllVotersAsync(string? search = null, string? grade = null, string? status = null, byte? roleId = null);
+    /// <summary>Obtiene el detalle de un elector por ID descifrando su documento.</summary>
     Task<VoterDetailDto?> GetVoterDetailsAsync(int voterId);
+    /// <summary>Actualiza datos de un usuario del censo e invalida sesión si deja de estar ACTIVO (RN-14).</summary>
     Task<bool> UpdateVoterAsync(int voterId, string fullName, string contactEmail, byte? gradeId, byte roleId, string status, bool excluirDePromocion, string adminIp, string? newDocument = null);
+    /// <summary>Marca lógicamente al elector como ELIMINADO e invalida su sesión (RN-6, RN-14).</summary>
     Task<bool> SoftDeleteVoterAsync(int voterId, string adminIp);
+    /// <summary>Restaura un elector eliminado lógicamente a estado ACTIVO.</summary>
     Task<bool> RestoreVoterAsync(int voterId, string adminIp);
+    /// <summary>Reasigna contraseña aleatoria y encola el correo de notificación.</summary>
     Task<bool> ResetPasswordAsync(int voterId, string adminIp);
 
     // ── M02: Lista Blanca (Whitelist) ─────────────────────────────────────────────
+    /// <summary>Agrega individualmente un estudiante autorizado en <c>census_whitelist</c>.</summary>
     Task<CensusWhitelist> AddToWhitelistAsync(string document, string fullName, byte gradeId, bool excluirDePromocion, uint adminUserId, string adminIp, string? contactEmail = null);
+    /// <summary>Importa masivamente estudiantes desde un stream CSV RFC 4180.</summary>
     Task<CsvImportResult> ImportCsvAsync(Stream csvStream, uint adminUserId, string adminIp);
+    /// <summary>Genera la plantilla CSV descargable con columnas estándar y BOM UTF-8.</summary>
     byte[] GenerateCsvTemplate();
+    /// <summary>Lista entradas pendientes de reclamar de <c>vw_pending_whitelist</c> de forma paginada.</summary>
     Task<PagedResult<WhitelistDetailDto>> GetPendingWhitelistPagedAsync(string? search = null, byte? gradeId = null, int pageNumber = 1, int pageSize = 20);
+    /// <summary>Calcula estadísticas globales de la lista blanca.</summary>
     Task<WhitelistStatsDto> GetWhitelistStatsAsync();
+    /// <summary>Consulta una entrada puntual de la lista blanca por su ID.</summary>
     Task<WhitelistDetailDto?> GetWhitelistEntryAsync(uint id);
+    /// <summary>Actualiza una entrada aún no reclamada de la lista blanca.</summary>
     Task<bool> UpdateWhitelistEntryAsync(uint id, string fullName, byte gradeId, bool excluirDePromocion, uint adminUserId, string adminIp, string? contactEmail = null);
+    /// <summary>Elimina una entrada pendiente de la lista blanca (rechaza si ya fue reclamada).</summary>
     Task<bool> DeleteWhitelistEntryAsync(uint id, uint adminUserId, string adminIp);
 }
 
+/// <summary>
+/// Implementación principal de gestión del censo escolar y lista blanca (M02).
+/// </summary>
 public class CensusService : ICensusService
 {
     private readonly WahlMiraiDbContext _context;
@@ -99,6 +133,7 @@ public class CensusService : ICensusService
     private readonly ICredentialService _credentialService;
     private readonly IActiveSessionStore _activeSessionStore;
 
+    /// <summary>Inicializa el servicio con DbContext, autenticación, auditoría, cifrado y sesiones.</summary>
     public CensusService(
         WahlMiraiDbContext context,
         IAuthService authService,

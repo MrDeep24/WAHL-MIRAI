@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M04 — Autopostulación y Revisión de Candidaturas
+// Autor del módulo: Camilo Camelo
+// Descripción: Controlador del elector para consultar elecciones elegibles,
+//              radicar su autopostulación y revisar el estado de dictamen.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -5,12 +12,18 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Controlador exclusivo para electores que gestiona el flujo de autopostulación (M04).
+/// </summary>
 [Authorize(Roles = "ELECTOR")]
 public class CandidacyController : Controller
 {
     private readonly ICandidacyService _candidacyService;
     private readonly IWebHostEnvironment _env;
 
+    /// <summary>
+    /// Inicializa el controlador con el servicio de candidaturas y el entorno web.
+    /// </summary>
     public CandidacyController(ICandidacyService candidacyService, IWebHostEnvironment env)
     {
         _candidacyService = candidacyService;
@@ -19,6 +32,9 @@ public class CandidacyController : Controller
 
     // ─── Dashboard "Mis Candidaturas" ─────────────────────────────────────────
 
+    /// <summary>
+    /// Lista las postulaciones ya radicadas por el estudiante y las elecciones abiertas a inscripción.
+    /// </summary>
     public async Task<IActionResult> Index()
     {
         var voterId = GetVoterId();
@@ -34,6 +50,9 @@ public class CandidacyController : Controller
 
     // ─── Formulario de Postulación ────────────────────────────────────────────
 
+    /// <summary>
+    /// Despliega el formulario de postulación (o corrección si fue rechazada con subsanación) para un evento.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Apply(int id)
     {
@@ -50,6 +69,9 @@ public class CandidacyController : Controller
         return View(formDetail);
     }
 
+    /// <summary>
+    /// Procesa la autopostulación: valida consentimiento de publicación, recolecta soportes y cifra archivos.
+    /// </summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Apply(
@@ -63,6 +85,7 @@ public class CandidacyController : Controller
         var voterId = GetVoterId();
         if (voterId == null) return Unauthorized();
 
+        // Exige autorización expresa para mostrar foto, nombre y propuestas en el tarjetón.
         if (!acceptPublicationConsent)
         {
             ModelState.AddModelError("AcceptPublicationConsent", "Debe autorizar la exhibición pública de su fotografía, nombre, grado y propuestas.");
@@ -108,6 +131,9 @@ public class CandidacyController : Controller
 
     // ─── Estado de Postulación ────────────────────────────────────────────────
 
+    /// <summary>
+    /// Muestra el estado de revisión administrativa (PENDIENTE, APROBADO, RECHAZADO o RETIRADO).
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> Status(int id)
     {
@@ -129,6 +155,9 @@ public class CandidacyController : Controller
 
     // ─── Helper ───────────────────────────────────────────────────────────────
 
+    /// <summary>
+    /// Extrae el identificador numérico del elector autenticado desde sus Claims.
+    /// </summary>
     private int? GetVoterId()
     {
         var str = User.FindFirstValue(ClaimTypes.NameIdentifier);

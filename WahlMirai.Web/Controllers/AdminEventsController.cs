@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M03 — Gestión de Elecciones, Cargos y Etapas
+// Autor del módulo: Camilo Camelo
+// Descripción: Controlador administrativo para crear, editar y dar de baja
+//              lógica los procesos electorales, grados y requisitos por cargo.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +18,9 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Panel de administración de procesos electorales (accesible para ADMIN y SUPER_ADMIN).
+/// </summary>
 [Authorize(Roles = "ADMIN,SUPER_ADMIN")]
 public class AdminEventsController : Controller
 {
@@ -18,6 +28,9 @@ public class AdminEventsController : Controller
     private readonly ICandidateReviewService _candidateReviewService;
     private readonly WahlMiraiDbContext _context;
 
+    /// <summary>
+    /// Inyecta el servicio de eventos, el revisor de candidaturas y el contexto de datos.
+    /// </summary>
     public AdminEventsController(
         IEventService eventService,
         ICandidateReviewService candidateReviewService,
@@ -28,18 +41,25 @@ public class AdminEventsController : Controller
         _context = context; 
     }
 
+    /// <summary>
+    /// Muestra el listado principal de elecciones registradas y sus estados actualizados.
+    /// </summary>
     public async Task<IActionResult> Index()
     {
         var events = await _eventService.GetEventsAsync();
         return View(events);
     }
 
+    /// <summary>
+    /// Prepara el formulario de creación con etapas contiguas sugeridas y cargos disponibles.
+    /// </summary>
     public IActionResult Create()
     {
         ViewBag.Grades = _context.Grades.ToList();
         var allActivePositions = _context.ElectionPositions.Where(p => p.Status == "ACTIVO").ToList();
         ViewBag.Positions = allActivePositions;
 
+        // Identifica qué cargos ya tienen una votación activa o pendiente para evitar duplicidad simultánea.
         var now = DateTime.Now;
         var activePositionIds = _context.VotingEvents
             .Where(e => e.ElectionType == "PERSONAS" && e.Status != "ELIMINADO")
@@ -59,6 +79,7 @@ public class AdminEventsController : Controller
             .OrderBy(pr => pr.DisplayOrder)
             .ToList();
 
+        // Ventanas por defecto: Inscripción (2 días) -> Propuestas (2 días) -> Votación (1 día).
         var today = DateTime.Now;
         var regEndDate = DateOnly.FromDateTime(today.AddDays(2));
         var regEndTime = new TimeOnly(18, 0);
@@ -85,6 +106,9 @@ public class AdminEventsController : Controller
         });
     }
 
+    /// <summary>
+    /// Crea un nuevo proceso electoral de tipo PERSONAS y persiste sus requisitos documentales.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Create(VotingEvent model, List<byte> gradeIds, string? requirementsJson)
     {
@@ -113,6 +137,7 @@ public class AdminEventsController : Controller
         }
         catch (Exception ex)
         {
+            // Ante fallo de validación, recarga catálogos para re-renderizar el formulario sin perder datos.
             TempData["Error"] = GetErrorMessage(ex);
             ViewBag.Grades = _context.Grades.ToList();
             ViewBag.Positions = _context.ElectionPositions.Where(p => p.Status == "ACTIVO").ToList();
@@ -132,6 +157,9 @@ public class AdminEventsController : Controller
         }
     }
 
+    /// <summary>
+    /// Carga la vista de edición (o solo lectura si el evento está FINALIZADA) y la revisión de candidatos.
+    /// </summary>
     public async Task<IActionResult> Edit(uint id)
     {
         var ev = await _eventService.GetEventByIdAsync(id);
@@ -149,10 +177,14 @@ public class AdminEventsController : Controller
             ViewBag.CandidatesForReview = await _candidateReviewService.GetCandidatesForReviewAsync(id, null);
         }
 
+        // RN-7.2: Las elecciones finalizadas se muestran en modo estrictamente de solo lectura.
         ViewBag.IsReadOnly = (ev.Status == "FINALIZADA");
         return View("Form", ev);
     }
 
+    /// <summary>
+    /// Guarda cambios de fechas, grados y requisitos de una elección que no haya finalizado.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Edit(VotingEvent model, List<byte> gradeIds, string? requirementsJson)
     {
@@ -205,6 +237,9 @@ public class AdminEventsController : Controller
         }
     }
 
+    /// <summary>
+    /// Endpoint AJAX que devuelve en JSON los requisitos configurados para un cargo electoral.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> GetPositionRequirements(uint positionId)
     {
@@ -222,6 +257,9 @@ public class AdminEventsController : Controller
         return Json(reqs);
     }
 
+    /// <summary>
+    /// Sincroniza la lista de requisitos documentales enviados en JSON con la tabla <c>position_requirements</c>.
+    /// </summary>
     private async Task SavePositionRequirementsAsync(uint positionId, string? requirementsJson)
     {
         if (string.IsNullOrWhiteSpace(requirementsJson) || positionId == 0) return;
@@ -302,6 +340,9 @@ public class AdminEventsController : Controller
         }
     }
 
+    /// <summary>
+    /// Realiza el borrado lógico (estado ELIMINADO) de una elección preservando sus votos e historial.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> Delete(uint id)
     {
@@ -312,6 +353,9 @@ public class AdminEventsController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// Permite al administrador agregar un candidato manualmente en eventos en estado PROGRAMADA.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> AddCandidate(uint eventId, uint voterId, string? slogan, string? photoUrl)
     {
@@ -336,6 +380,9 @@ public class AdminEventsController : Controller
         return RedirectToAction("Edit", new { id = eventId });
     }
 
+    /// <summary>
+    /// Agrega una opción de votación temática (legado para eventos de tipo TEMAS).
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> AddProposalOption(uint eventId, string name, string? slogan, string? photoUrl)
     {
@@ -360,6 +407,9 @@ public class AdminEventsController : Controller
         return RedirectToAction("Edit", new { id = eventId });
     }
 
+    /// <summary>
+    /// Endpoint AJAX para autocompletado de electores activos por nombre o documento.
+    /// </summary>
     [HttpGet]
     public async Task<IActionResult> SearchVoter(string term)
     {
@@ -367,6 +417,9 @@ public class AdminEventsController : Controller
         return Json(results);
     }
 
+    /// <summary>
+    /// Obtiene el ID del administrador autenticado (o un respaldo válido) para registrar el creador del evento.
+    /// </summary>
     private async Task<uint> GetValidAdminVoterIdAsync()
     {
         if (uint.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out uint parsedId))

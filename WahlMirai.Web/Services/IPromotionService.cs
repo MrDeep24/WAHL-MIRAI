@@ -1,9 +1,16 @@
+// ============================================================================
+// Módulo: M02 — Promoción Automática Anual de Grados (RF-M02-02)
+// Descripción: Calcula la previsualización y ejecuta transaccionalmente el
+//              avance de grado escolar (activos y lista blanca) y graduación.
+// ============================================================================
+
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Services;
 
+/// <summary>Detalle individual proyectado para la vista previa de promoción anual.</summary>
 public class VoterPromotionDetail
 {
     public uint Id { get; set; }
@@ -14,6 +21,7 @@ public class VoterPromotionDetail
     public string SourceType { get; set; } = "ACTIVO"; // ACTIVO, LISTA_BLANCA
 }
 
+/// <summary>Resumen cuantitativo y listado previo a ejecutar la promoción de año lectivo.</summary>
 public class PromotionPreview
 {
     public ushort CurrentYear { get; set; }
@@ -27,6 +35,7 @@ public class PromotionPreview
     public List<VoterPromotionDetail> PreviewList { get; set; } = new();
 }
 
+/// <summary>Resultado final tras ejecutar la promoción masiva de grados.</summary>
 public class PromotionResult
 {
     public bool Success { get; set; }
@@ -39,23 +48,30 @@ public class PromotionResult
     public int ErrorCount { get; set; }
 }
 
+/// <summary>Define la previsualización y ejecución controlada de promoción anual.</summary>
 public interface IPromotionService
 {
+    /// <summary>Calcula cuántos estudiantes serán promovidos, retenidos o egresados sin modificar BD.</summary>
     Task<PromotionPreview> GetPromotionPreviewAsync();
+
+    /// <summary>Aplica el avance de grado en una transacción protegiendo contra doble ejecución anual.</summary>
     Task<PromotionResult> RunPromotionAsync(bool force, string adminIp);
 }
 
+/// <summary>Implementación EF Core del motor de promoción anual de grados escolares.</summary>
 public class PromotionService : IPromotionService
 {
     private readonly WahlMiraiDbContext _context;
     private readonly IAuditService _auditService;
 
+    /// <summary>Inicializa el servicio de promoción con acceso al contexto de datos y auditoría.</summary>
     public PromotionService(WahlMiraiDbContext context, IAuditService auditService)
     {
         _context = context;
         _auditService = auditService;
     }
 
+    /// <summary>Simula el efecto de la promoción sobre electores activos y lista blanca pendiente.</summary>
     public async Task<PromotionPreview> GetPromotionPreviewAsync()
     {
         var currentYearObj = await _context.AcademicYears.FirstOrDefaultAsync(a => a.IsCurrent);
@@ -161,6 +177,7 @@ public class PromotionService : IPromotionService
         };
     }
 
+    /// <summary>Ejecuta la promoción masiva de electores y lista blanca dentro de una transacción.</summary>
     public async Task<PromotionResult> RunPromotionAsync(bool force, string adminIp)
     {
         var currentYear = await _context.AcademicYears.FirstOrDefaultAsync(a => a.IsCurrent);

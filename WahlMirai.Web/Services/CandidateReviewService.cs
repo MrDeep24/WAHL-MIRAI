@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M04 — Autopostulación y Revisión de Candidaturas (Administración)
+// Autor del módulo: Camilo Camelo
+// Descripción: Servicio de revisión administrativa de postulaciones usando
+//              la vista vw_pending_candidacies, auditoría y cola de correos.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -7,17 +14,27 @@ using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Services;
 
+/// <summary>
+/// Implementa la consulta de candidaturas pendientes/dictaminadas y las acciones de
+/// aprobación (con o sin excepción), rechazo (definitivo o subsanable) y retiro.
+/// </summary>
 public class CandidateReviewService : ICandidateReviewService
 {
     private readonly WahlMiraiDbContext _context;
     private readonly IAuditService _auditService;
 
+    /// <summary>
+    /// Inicializa el servicio de revisión con el contexto EF Core y auditoría forense.
+    /// </summary>
     public CandidateReviewService(WahlMiraiDbContext context, IAuditService auditService)
     {
         _context = context;
         _auditService = auditService;
     }
 
+    /// <summary>
+    /// Lista candidaturas para revisión cruzando los conteos precalculados de <c>vw_pending_candidacies</c>.
+    /// </summary>
     public async Task<List<CandidateReviewDetailDto>> GetCandidatesForReviewAsync(uint? eventId, string? status)
     {
         if (_context.Database.IsRelational())
@@ -164,6 +181,9 @@ public class CandidateReviewService : ICandidateReviewService
         return fallbackResult;
     }
 
+    /// <summary>
+    /// Obtiene el detalle completo y checklist documental de una candidatura por su ID.
+    /// </summary>
     public async Task<CandidateReviewDetailDto?> GetCandidateReviewDetailAsync(uint candidateId)
     {
         var c = await _context.Candidates
@@ -182,6 +202,9 @@ public class CandidateReviewService : ICandidateReviewService
         return BuildCandidateDto(c, requirements);
     }
 
+    /// <summary>
+    /// Aprueba la candidatura (con o sin excepción RN-10.1), registra auditoría y encola notificación.
+    /// </summary>
     public async Task ApproveCandidateAsync(uint candidateId, bool withExceptions, string? exceptionsDetail, uint adminUserId, string clientIp)
     {
         var candidate = await _context.Candidates
@@ -238,6 +261,9 @@ public class CandidateReviewService : ICandidateReviewService
         }
     }
 
+    /// <summary>
+    /// Rechaza la candidatura con motivo obligatorio, notifica por correo y habilita subsanación si aplica.
+    /// </summary>
     public async Task RejectCandidateAsync(uint candidateId, string rejectionReason, bool allowCorrection, uint adminUserId, string clientIp)
     {
         if (string.IsNullOrWhiteSpace(rejectionReason))
@@ -295,6 +321,9 @@ public class CandidateReviewService : ICandidateReviewService
         }
     }
 
+    /// <summary>
+    /// Retira de forma definitiva una candidatura previamente aprobada (estado RETIRADO).
+    /// </summary>
     public async Task WithdrawCandidateAsync(uint candidateId, string reason, uint adminUserId, string clientIp)
     {
         if (string.IsNullOrWhiteSpace(reason))

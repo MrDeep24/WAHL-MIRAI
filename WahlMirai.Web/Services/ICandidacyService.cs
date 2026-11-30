@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M04 — Autopostulación y Revisión de Candidaturas
+// Autor del módulo: Camilo Camelo
+// Descripción: Contratos y DTOs del flujo de autopostulación de electores
+//              (eventos elegibles, formulario, envío y consulta de estado).
+// ============================================================================
+
 using WahlMirai.Web.Models;
 
 namespace WahlMirai.Web.Services;

@@ -1,3 +1,10 @@
+// ============================================================================
+// Módulo: M05 — Proceso de Votación y Control de Voto Único
+// Autor del módulo: Camilo Camelo
+// Descripción: Controlador del elector para visualizar su panel de elecciones,
+//              consultar propuestas, abrir el tarjetón y confirmar el sufragio.
+// ============================================================================
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -5,18 +12,27 @@ using WahlMirai.Web.Services;
 
 namespace WahlMirai.Web.Controllers;
 
+/// <summary>
+/// Controlador de experiencia electoral para usuarios con rol <c>ELECTOR</c>.
+/// </summary>
 [Authorize(Roles = "ELECTOR")]
 public class ElectorController : Controller
 {
     private readonly IVotingService _votingService;
     private readonly ICandidacyService _candidacyService;
 
+    /// <summary>
+    /// Inyecta los servicios de votación y candidaturas para el panel del estudiante.
+    /// </summary>
     public ElectorController(IVotingService votingService, ICandidacyService candidacyService)
     {
         _votingService = votingService;
         _candidacyService = candidacyService;
     }
 
+    /// <summary>
+    /// Muestra el dashboard del elector con sus votaciones elegibles y métricas de participación.
+    /// </summary>
     public async Task<IActionResult> Dashboard()
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -59,6 +75,9 @@ public class ElectorController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Redirige según la etapa actual del evento o renderiza el tarjetón de votación en etapa ACTIVA.
+    /// </summary>
     public async Task<IActionResult> Votar(int id)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -126,6 +145,9 @@ public class ElectorController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Presenta el catálogo de candidatos aprobados y sus planes de gobierno para consulta previa.
+    /// </summary>
     public async Task<IActionResult> Propuestas(int id)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
@@ -153,6 +175,9 @@ public class ElectorController : Controller
         return View();
     }
 
+    /// <summary>
+    /// Registra de forma transaccional el sufragio único y anónimo del elector para la elección dada.
+    /// </summary>
     [HttpPost]
     public async Task<IActionResult> ConfirmarVoto(int eventId, int candidateId)
     {
