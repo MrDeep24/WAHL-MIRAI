@@ -1,0 +1,56 @@
+flowchart TD
+    %% =========================================================================
+    %% FIGURA 6: DIAGRAMA DEL PLAN DE RESPALDO Y RECUPERACIÓN (v3.2)
+    %% Estilo institucional corporativo (Wahl Mirai / Ley 1581)
+    %% =========================================================================
+
+    classDef headerBox fill:#1E3A5F,stroke:#1E3A5F,color:#FFFFFF,font-weight:bold
+    classDef iceBox fill:#E8EEF5,stroke:#94A3B8,color:#1E293B
+    classDef whiteBox fill:#FFFFFF,stroke:#1E3A5F,stroke-width:2px,color:#1E293B
+    classDef warnBox fill:#FEF3C7,stroke:#D97706,color:#78350F
+    classDef okBox fill:#ECFDF5,stroke:#059669,color:#064E3B
+
+    subgraph Trigger ["1. Disparador y Credenciales Protegidas"]
+        Sched["Programador de Tareas Windows<br/>(Diario 02:00 AM / 1-2h en jornada electoral)<br/>scripts/backup-wahlmirai.ps1"]:::whiteBox
+        Creds["C:\wahl-backup\ (NTFS restringido via icacls)<br/>• 7zpass.txt (Cifrado DPAPI por usuario)<br/>• mysql.cnf (--defaults-extra-file, usuario 'backup')"]:::iceBox
+        Sched --> Creds
+    end
+
+    subgraph Sources ["Activos Críticos en WahlMirai.Web"]
+        DB["MySQL 8 / MariaDB<br/>Base de datos: wahl_mirai_db<br/>(votos, participaciones, censo, auditoría)"]:::iceBox
+        Keys["keys\<br/>Llaves XML Data Protection (AES-256)"]:::iceBox
+        Uploads["App_Data\candidacy-uploads\<br/>Fotos, planes y soportes (*.enc)"]:::iceBox
+    end
+
+    subgraph SplitCrypto ["2. Separación Criptográfica (2 Archivos Independientes)"]
+        direction TB
+        subgraph RamaA ["Rama A — Base de Datos"]
+            Dump["mysqldump --single-transaction<br/>--no-tablespaces --default-character-set=utf8mb4<br/>Genera temporal: db_YYYYMMDD_HHmm.sql"]:::iceBox
+            ZipDB["7-Zip AES-256 (-mhe=on)<br/>db_YYYYMMDD_HHmm.7z<br/>+ Remove-Item *.sql (bloque finally)"]:::whiteBox
+            Dump --> ZipDB
+        end
+
+        subgraph RamaB ["Rama B — Llaves y Archivos"]
+            ZipFiles["7-Zip AES-256 (-mhe=on)<br/>files_YYYYMMDD_HHmm.7z<br/>(keys\ + App_Data\, nombres ocultos)"]:::whiteBox
+        end
+    end
+
+    subgraph VerifyAndStore ["3. Integridad, Copia Dual y Retención"]
+        Verify["Verificación de Integridad (7z t)<br/>Valida db_*.7z y files_*.7z<br/>+ Tamaño mínimo >= 10 KB"]:::headerBox
+        Local["Copia Local Secundaria<br/>D:\Backups\WahlMirai"]:::iceBox
+        External["Copia Externa / Nube<br/>E:\WahlMirai-backups<br/>(Advertencia si no está conectado)"]:::iceBox
+        Retention["Retención Automática (30 días)<br/>+ Bitácora en backup.log (OK / ERROR)"]:::okBox
+
+        Verify --> Local
+        Verify --> External
+        Local --> Retention
+        External --> Retention
+    end
+
+    Creds --> RamaA
+    Creds --> RamaB
+    DB --> Dump
+    Keys --> ZipFiles
+    Uploads --> ZipFiles
+    ZipDB --> Verify
+    ZipFiles --> Verify

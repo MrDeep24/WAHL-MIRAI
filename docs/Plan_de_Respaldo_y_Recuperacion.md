@@ -19,6 +19,25 @@ El script [`scripts/backup-wahlmirai.ps1`](../scripts/backup-wahlmirai.ps1) gene
 
 Al separarlos (y eliminar de inmediato el `.sql` temporal incluso en caso de error), la exposición de un solo archivo no permite reconstruir o descifrar por sí solo la información completa.
 
+### Diagrama de Flujo del Respaldo
+* Diagrama en PDF (formato institucional, 1 página horizontal): [`docs/diagramas/figura_6_flujo_respaldo_v3_2.pdf`](diagramas/figura_6_flujo_respaldo_v3_2.pdf)
+* Diagrama vectorial institucional (listo para insertar en Word/Docs): [`docs/diagramas/figura_6_flujo_respaldo_v3_2.svg`](diagramas/figura_6_flujo_respaldo_v3_2.svg)
+* Fuente Mermaid independiente: [`docs/diagramas/figura_6_flujo_respaldo_v3_2.mmd`](diagramas/figura_6_flujo_respaldo_v3_2.mmd)
+
+```mermaid
+flowchart TD
+    Sched["1. Task Scheduler / backup-wahlmirai.ps1"] --> Creds["2. C:\wahl-backup\ (DPAPI 7zpass.txt + mysql.cnf)"]
+    Creds --> Dump["3A. mysqldump wahl_mirai_db -> db_*.sql"]
+    Creds --> ZipFiles["3B. 7-Zip AES-256 (-mhe=on) keys\ + App_Data\ -> files_*.7z"]
+    Dump --> ZipDB["7-Zip AES-256 (-mhe=on) -> db_*.7z + borra .sql"]
+    ZipDB --> Verify["4. Verificación 7z t"]
+    ZipFiles --> Verify
+    Verify --> Local["5. Local: D:\Backups\WahlMirai"]
+    Verify --> External["5. Externo: E:\WahlMirai-backups"]
+    Local --> Retention["6. Retención 30 días + backup.log"]
+    External --> Retention
+```
+
 ---
 
 ## 2. Preparación Única del Servidor Windows
