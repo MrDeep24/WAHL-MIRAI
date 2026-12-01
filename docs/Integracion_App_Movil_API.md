@@ -5,7 +5,7 @@
 La aplicación móvil Android (**Jetpack Compose + Retrofit/OkHttp**) se conecta al backend **ASP.NET Core (`WahlMirai.Web`)** a través del dominio HTTPS publicado mediante **Cloudflare Tunnel**:
 
 ```text
-[ App Android (Retrofit / OkHttp) ]
+[ App Móvil .NET MAUI (XAML + C# / HttpClient) ]
         │  HTTPS + Authorization: Bearer <token>
         ▼
 [ Cloudflare Tunnel (https://wahl-mirai.lat/) ]
