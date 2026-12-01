@@ -1,11 +1,11 @@
-# Integración de la App Móvil Android con WAHL-MIRAI (`MobileApiController`)
+# Integración de la App Móvil (.NET MAUI) con WAHL-MIRAI (`MobileApiController`)
 
 ## 1. Arquitectura de Conexión
 
-La aplicación móvil Android (**Jetpack Compose + Retrofit/OkHttp**) se conecta al backend **ASP.NET Core (`WahlMirai.Web`)** a través del dominio HTTPS publicado mediante **Cloudflare Tunnel**:
+La aplicación móvil multiplataforma (**C# / .NET 10 MAUI + `HttpClient` / `System.Text.Json`**) se conecta al backend **ASP.NET Core (`WahlMirai.Web`)** a través del dominio HTTPS publicado mediante **Cloudflare Tunnel**, manteniendo además una caché local en **SQLite** (`wahl_mirai.db3`) para consulta sin conexión y almacenamiento seguro del token mediante `SecureStorage`:
 
 ```text
-[ App Móvil .NET MAUI (XAML + C# / HttpClient) ]
+[ App Móvil .NET MAUI (HttpClient / System.Text.Json) ]
         │  HTTPS + Authorization: Bearer <token>
         ▼
 [ Cloudflare Tunnel (https://wahl-mirai.lat/) ]
@@ -37,7 +37,7 @@ La aplicación móvil Android (**Jetpack Compose + Retrofit/OkHttp**) se conecta
 ## 3. Reglas de Negocio Aplicadas
 
 - **Autenticación y bloqueo por fuerza bruta (RN-15)**: `POST /api/mobile/login` usa `[EnableRateLimiting("AuthLogin")]` e `IAuthService.ValidateLoginAsync` (hash SHA-256 del documento + verificación BCrypt + `ILoginAttemptStore`).
-- **Sesión única por usuario (RN-14)**: Al iniciar sesión en móvil se registra un nuevo `sessionStamp` en `IActiveSessionStore`. Si el usuario inicia sesión en otro dispositivo o en la web, las peticiones con el token anterior reciben `401 Unauthorized` (`code: "SESSION_EXPIRED"`) y la app cierra sesión automáticamente mediante `SessionManager`.
+- **Sesión única por usuario (RN-14)**: Al iniciar sesión en móvil se registra un nuevo `sessionStamp` en `IActiveSessionStore`. Si el usuario inicia sesión en otro dispositivo o en la web, las peticiones con el token anterior reciben `401 Unauthorized` (`code: "SESSION_EXPIRED"`) y la app cierra sesión automáticamente mediante el evento `SessionExpired` de `WahlMiraiApi` y el manejador global en `App.xaml.cs`.
 - **Secreto del voto y control anti-duplicado (RN-3)**: `POST /api/mobile/vote` delega en `IVotingService.CastVoteAsync`, registrando la participación en `event_participations` y el voto anónimo con hash SHA-256 en `votes` dentro de una transacción.
 - **Visibilidad de resultados (RN-4 / RN-4.1)**: En `GET /api/mobile/events` y `GET /api/mobile/events/{id}`, los conteos y porcentajes de `vw_vote_counts` solo se exponen si la elección está `FINALIZADA`, si el elector ya emitió su voto en etapa `ACTIVA`, o si el usuario tiene rol `ADMIN` / `SUPER_ADMIN`.
 
@@ -105,19 +105,20 @@ Entrega en texto/bytes descifrados las fotografías y planes de gobierno almacen
 
 ---
 
-## 5. Configuración en la App Android (`MyApplication`)
+## 5. Configuración en la App Móvil (`WahlMirai.Maui`)
 
-- **URL base**: Definida en `app/build.gradle.kts` mediante `buildConfigField`:
-  ```kotlin
-  buildConfigField("String", "API_BASE_URL", "\"https://wahl-mirai.lat/\"")
+- **URL base**: Definida en `WahlMirai.Movil/WahlMirai.Maui/Services/WahlMiraiApi.cs` mediante la propiedad estática `BaseUri`:
+  ```csharp
+  public static readonly Uri BaseUri = new("https://wahl-mirai.lat/");
   ```
-  Si deseas apuntar temporalmente a un entorno local desde el emulador Android, cambia este valor a `"http://10.0.2.2:<PUERTO>/"` (habilitando tráfico HTTP cleartext solo en desarrollo si no usas HTTPS).
-- **Archivos principales agregados/actualizados**:
-  - `app/src/main/AndroidManifest.xml`: Permisos `INTERNET` y `ACCESS_NETWORK_STATE`.
-  - `app/src/main/java/com/example/myapplication/data/remote/ApiDtos.kt`: DTOs y mapeo hacia modelos de dominio.
-  - `app/src/main/java/com/example/myapplication/data/remote/WahlMiraiApiService.kt`: Interfaz Retrofit.
-  - `app/src/main/java/com/example/myapplication/data/remote/ApiClient.kt`: Cliente OkHttp con interceptor `Bearer` y detección automática de sesión expirada (`401`).
-  - `app/src/main/java/com/example/myapplication/data/repository/UserRepository.kt` y `VotingRepository.kt`: Conectados al backend real.
+  Si deseas apuntar temporalmente a un entorno local desde el emulador Android, cambia este valor a `new("http://10.0.2.2:<PUERTO>/")` (habilitando tráfico HTTP cleartext en `Platforms/Android/AndroidManifest.xml` solo en desarrollo si no usas HTTPS).
+- **Archivos principales de la integración**:
+  - `WahlMirai.Movil/WahlMirai.Maui/WahlMirai.Maui.csproj`: Proyecto .NET 10 MAUI (`net10.0-android`, `net10.0-ios`, `net10.0-maccatalyst`, `net10.0-windows10.0.19041.0`) con `sqlite-net-pcl` y `SQLitePCLRaw.bundle_green`.
+  - `WahlMirai.Movil/WahlMirai.Maui/Platforms/Android/AndroidManifest.xml`: Permisos `INTERNET` y `ACCESS_NETWORK_STATE` (`android:allowBackup="false"`).
+  - `WahlMirai.Movil/WahlMirai.Maui/Services/Models.cs`: DTOs (`LoginRequest`, `LoginResponse`, `UserDto`, `VoteRequest`, `VoteResponse`, `ErrorResponse`) y modelos de dominio (`UserData`, `VotingItem`, `Candidate`, `Proposal`, `ElectionWinnerSummary`) serializados con `System.Text.Json`.
+  - `WahlMirai.Movil/WahlMirai.Maui/Services/WahlMiraiApi.cs`: Cliente `HttpClient` con inyección de token `Bearer` desde `SecureStorage.Default` (`wahlmirai_token`), descarga de medios/PDF con límite de 10 MB, respaldo offline en SQLite y detección automática de sesión expirada (`401 Unauthorized` → evento `SessionExpired`).
+  - `WahlMirai.Movil/WahlMirai.Maui/Services/LocalVotingDatabase.cs`: Caché local SQLite (`wahl_mirai.db3`) para `voting_events`, `candidates` y `candidate_proposals`.
+  - `WahlMirai.Movil/WahlMirai.Maui/App.xaml.cs` y `AppFlow.cs`: Instanciación de `WahlMiraiApi` y `LocalVotingDatabase`, suscripción global a `SessionExpired` (limpieza de caché de fotos/SQLite y redirección a `LoginPage`).
 
 ---
 
