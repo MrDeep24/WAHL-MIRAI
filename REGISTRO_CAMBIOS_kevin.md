@@ -3,6 +3,35 @@
 **Proyecto:** Wahl Mirai — Sistema de Votaciones Digitales Estudiantiles (ASP.NET Core MVC)  
 **Developer:** `Kevin` (dev 1)
 
+## 📅 02 diciembre 2026 13:32:10 -05:00 — Cierre de Brechas de Seguridad, Integridad de Datos y Consistencia (M01–M08, DDL y Móvil)
+
+- **Seguridad CSRF y Autorización en Tiempo Real (`M02`, `M03`, `M04`, `M05`, `M06`):**
+  - Agregado `[ValidateAntiForgeryToken]` en todas las acciones `[HttpPost]` de `AdminCensusController` (11), `AdminEventsController` (5), `AdminCandidatesController` (3) y `ElectorController.ConfirmarVoto`.
+  - Incorporado `@Html.AntiForgeryToken()` en los formularios POST de las vistas Razor correspondientes (`AdminCensus/Index`, `PendingWhitelist`, `_PromotionModal`, `AdminEvents/Form`, `_AddCandidateModal`, `_AddProposalOptionModal`, `_ConfigurePersonas`, `_DeleteConfirmModal`, `AdminCandidates/Index` y `Elector/Votar`).
+  - Endurecido `ResultsHub` (`WahlMirai.Web/Hubs/ResultsHub.cs`) con `[Authorize]` y validación de reglas `RN-4`, `RN-4.1` y `RN-5` dentro de `JoinEventGroup(int eventId)` antes de suscribir al grupo `Event_{id}`.
+  - Bloqueado el retiro (`WithdrawCandidateAsync` en `CandidateReviewService.cs`) para candidaturas que ya tengan votos emitidos en `votes`.
+
+- **Estado `EGRESADO` en Lista Blanca, `INACTIVO` y Validación CSV (`M02`, DDL):**
+  - Agregada la columna `status` (`ENUM('PENDIENTE','RECLAMADO','EGRESADO')`) en `census_whitelist` y actualizada `vw_pending_whitelist` en `docs/wahl_mirai_db_v3_2_completo.sql`, `CensusWhitelist.cs` y `WahlMiraiDbContext.cs`.
+  - Actualizados `PromotionService`, `WhitelistService` y `CensusService` para marcar egresados con `status = 'EGRESADO'` e impedir su auto-registro posterior como electores activos.
+  - Habilitado el estado `INACTIVO` en el filtro y modal de edición de `Views/AdminCensus/Index.cshtml` (con claves i18n en `locale.{en,de,fr,ja,zh}.js`) y validado contra lista permitida en `CensusService.UpdateVoterAsync`.
+  - Establecido límite explícito de `5 MB` y respeto de `returnUrl` ante errores en `AdminCensusController.CargaCsv`; eliminado el fallback silencioso al primer grado (`6°`) en `ImportCsvAsync` cuando `grado_id` es inválido.
+
+- **Integridad de Etapas, Archivos, Voto y Limpieza de Código (`M03`, `M04`, `M05`, `M07`, `M08`, Móvil y Docs):**
+  - Completada la restricción `chk_ve_stage_sequence` en `docs/wahl_mirai_db_v3_2_completo.sql` añadiendo `voting_start >= proposals_end`.
+  - `EventService.UpdateEventAsync` impide modificar grados habilitados cuando la elección está `ACTIVA` (y configurados), y `SoftDeleteEventAsync` registra el `adminUserId` real en `EVENT_DELETED`.
+  - `CandidacyService.SubmitPostulationAsync` valida *magic bytes* (PDF/PNG/JPG) y limpia archivos `.enc` creados en disco si falla la transacción en BD.
+  - `VotingService.CastVoteDetailedAsync` trunca `Vote.VotedAt` a precisión de hora para evitar correlación temporal directa con `ParticipatedAt`.
+  - Centralizada la regla de complejidad de contraseña en `PasswordComplexityValidator.cs` (reutilizada en `ProfileController` y ViewModels de autenticación/registro/recuperación).
+  - Paginado `PqrController.Mine` (`pageNumber`, `pageSize`, `totalCount`).
+  - En `WahlMirai.Maui/Services/WahlMiraiApi.cs`, `LogoutAsync` limpia las claves `voted_*` en `Preferences` y `BaseUri` pasa a ser configurable vía `Preferences`.
+  - Corregidos en `docs/Arquitectura_y_Diseno_v3_2.md` los nombres de ruta `RunPromotion` y `ConfirmarVoto`.
+
+- **Verificación de Pruebas e i18n (`dotnet test`):**
+  - Actualizadas las pruebas en `WahlMirai.Tests` que documentaban las brechas anteriores (`AdminCensusControllerTests`, `AdminCandidatesControllerTests`, `AdminEventsControllerTests`, `VotingServiceAndElectorControllerTests`, `AuthorizationAndResultsHttpTests`, `CensusWhitelistTests`).
+  - Auditoría i18n: `PASS` (`837 / 837` cadenas en `en`, `de`, `fr`, `ja`, `zh`).
+  - Suite `.NET`: **`652` superadas / `0` fallidos / `34` omitidas** (pruebas de integración MySQL sin servidor local activo).
+
 ## 📅 28 noviembre 2026 09:44:22 -05:00 — Ampliación Integral de Cobertura de Pruebas .NET (Commits 1–7), Trazabilidad ERS/API Móvil y Documentación (Commit 10)
 
 - **Infraestructura HTTP, Corrección de Votación y Cobertura de Tests `.NET` (`Commits 1–7`):**
