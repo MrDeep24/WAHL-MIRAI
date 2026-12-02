@@ -9,7 +9,9 @@ namespace WahlMirai.Maui.Services;
 
 public sealed class WahlMiraiApi(HttpClient httpClient, LocalVotingDatabase localDatabase)
 {
-    public static readonly Uri BaseUri = new("https://wahl-mirai.lat/");
+    public static Uri BaseUri => Uri.TryCreate(Preferences.Default.Get("api_base_url", "https://wahl-mirai.lat/"), UriKind.Absolute, out var configured)
+        ? configured
+        : new Uri("https://wahl-mirai.lat/");
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNameCaseInsensitive = true
@@ -179,6 +181,11 @@ public sealed class WahlMiraiApi(HttpClient httpClient, LocalVotingDatabase loca
             SecureStorage.Default.Remove("wahlmirai_token");
             CurrentUser = null;
             LastReadWasFromCache = false;
+            var cachedEvents = await localDatabase.GetEventsAsync();
+            foreach (var ev in cachedEvents)
+            {
+                Preferences.Default.Remove($"voted_{ev.Id}");
+            }
             await localDatabase.ClearAsync();
         }
     }
