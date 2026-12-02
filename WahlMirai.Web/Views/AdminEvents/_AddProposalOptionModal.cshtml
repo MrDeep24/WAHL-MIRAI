@@ -11,6 +11,7 @@
         </div>
 
         <form action="/AdminEvents/AddProposalOption" method="post" class="flex flex-col gap-4">
+            @Html.AntiForgeryToken()
             <input type="hidden" name="eventId" value="@Model.Id" />
             
             <div>

@@ -133,6 +133,7 @@ public class AdminCandidatesController : Controller
     /// Aprueba una candidatura (opcionalmente bajo excepción documentada según RN-10.1).
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Approve(uint candidateId, bool withExceptions, string? exceptionsDetail, string? returnUrl = null)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -160,6 +161,7 @@ public class AdminCandidatesController : Controller
     /// Rechaza una candidatura con motivo obligatorio, permitiendo o no subsanación por el estudiante.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reject(uint candidateId, string rejectionReason, bool allowCorrection = false, string? returnUrl = null)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -187,6 +189,7 @@ public class AdminCandidatesController : Controller
     /// Retira de forma definitiva una candidatura aprobada antes de que el tarjetón cierre.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Withdraw(uint candidateId, string reason, string? returnUrl = null)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";

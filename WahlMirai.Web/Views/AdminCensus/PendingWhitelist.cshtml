@@ -224,6 +224,7 @@
                                     <span class="material-symbols-outlined text-base">edit</span>
                                 </button>
                                 <form method="post" action="/AdminCensus/DeleteWhitelistEntry" class="inline" onsubmit="return confirm('¿Confirma la eliminación de esta entrada de la lista blanca?');">
+                                    @Html.AntiForgeryToken()
                                     <input type="hidden" name="id" value="@item.Id" />
                                     <button title="Eliminar Entrada" class="text-rose-600 hover:text-rose-700 min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg bg-rose-500/10 transition-colors">
                                         <span class="material-symbols-outlined text-base">delete</span>
@@ -301,6 +302,7 @@
                 </button>
             </div>
             <form action="/AdminCensus/AddToWhitelist" method="post" class="flex flex-col gap-4">
+                @Html.AntiForgeryToken()
                 <div>
                     <label class="text-sm font-semibold block mb-1">Número de Documento <span class="text-error">*</span></label>
                     <input name="document" required pattern="\d+" title="Ingrese únicamente dígitos numéricos" placeholder="Ej. 1020304050"
@@ -353,6 +355,7 @@
                 </button>
             </div>
             <form action="/AdminCensus/EditWhitelistEntry" method="post" class="flex flex-col gap-4">
+                @Html.AntiForgeryToken()
                 <input type="hidden" name="id" id="editWhitelistId" />
                 <div>
                     <label class="text-sm font-semibold block mb-1">Documento (Solo lectura)</label>
@@ -429,6 +432,7 @@
                 </p>
             </div>
             <form action="/AdminCensus/CargaCsv" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
                 <input type="hidden" name="returnUrl" value="/AdminCensus/PendingWhitelist" />
                 <div class="border-2 border-dashed border-outline-variant rounded-lg p-6 text-center text-on-surface-variant mb-4">
                     <span class="material-symbols-outlined text-4xl mb-2 text-primary">upload_file</span>

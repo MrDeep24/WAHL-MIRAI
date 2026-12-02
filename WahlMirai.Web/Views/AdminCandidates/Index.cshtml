@@ -257,6 +257,7 @@
                     </div>
                     <!-- Formulario de retiro (solo se muestra si está APROBADO) -->
                     <form action="/AdminCandidates/Withdraw" method="post" id="mWithdrawForm" class="hidden mt-2 md:mt-0 items-end gap-2" onsubmit="return confirm('¿Estás seguro de que deseas retirar definitivamente esta candidatura aprobada?');">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" name="candidateId" id="mWithdrawCandidateId" />
                         <div>
                             <label class="text-[10px] font-bold text-on-surface-variant block mb-1">Motivo del Retiro</label>
@@ -271,6 +272,7 @@
                 <div id="mDictamenForms" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Formulario Aprobar -->
                     <form action="/AdminCandidates/Approve" method="post" class="bg-surface-container-low p-4 rounded-xl border border-border-subtle flex flex-col justify-between space-y-3">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" name="candidateId" id="mApproveCandidateId" />
                         <div>
                             <h5 class="text-sm font-bold text-status-active flex items-center gap-1">
@@ -295,6 +297,7 @@
 
                     <!-- Formulario Rechazar -->
                     <form action="/AdminCandidates/Reject" method="post" class="bg-surface-container-low p-4 rounded-xl border border-border-subtle flex flex-col justify-between space-y-3">
+                        @Html.AntiForgeryToken()
                         <input type="hidden" name="candidateId" id="mRejectCandidateId" />
                         <div>
                             <h5 class="text-sm font-bold text-status-deleted flex items-center gap-1">

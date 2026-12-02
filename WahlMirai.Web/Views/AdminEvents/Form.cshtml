@@ -43,6 +43,7 @@
     </div>
 
     <form method="post" action="@(isNew ? "/AdminEvents/Create" : "/AdminEvents/Edit")" class="bg-surface-container-lowest border border-border-subtle rounded-xl p-6 md:p-8 shadow-card mb-8">
+        @Html.AntiForgeryToken()
         @if (!isNew)
         {
             <input type="hidden" name="Id" value="@Model.Id" />

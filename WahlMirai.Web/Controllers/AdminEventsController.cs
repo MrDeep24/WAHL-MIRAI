@@ -110,6 +110,7 @@ public class AdminEventsController : Controller
     /// Crea un nuevo proceso electoral de tipo PERSONAS y persiste sus requisitos documentales.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(VotingEvent model, List<byte> gradeIds, string? requirementsJson)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -186,6 +187,7 @@ public class AdminEventsController : Controller
     /// Guarda cambios de fechas, grados y requisitos de una elección que no haya finalizado.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(VotingEvent model, List<byte> gradeIds, string? requirementsJson)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -344,10 +346,12 @@ public class AdminEventsController : Controller
     /// Realiza el borrado lógico (estado ELIMINADO) de una elección preservando sus votos e historial.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(uint id)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
-        var success = await _eventService.SoftDeleteEventAsync(id, ip);
+        var adminId = (int)await GetValidAdminVoterIdAsync();
+        var success = await _eventService.SoftDeleteEventAsync(id, ip, adminId);
         if (success) TempData["Success"] = "Proceso electoral eliminado (lógico) correctamente.";
         else TempData["Error"] = "No se pudo eliminar el proceso electoral.";
         return RedirectToAction(nameof(Index));
@@ -357,6 +361,7 @@ public class AdminEventsController : Controller
     /// Permite al administrador agregar un candidato manualmente en eventos en estado PROGRAMADA.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddCandidate(uint eventId, uint voterId, string? slogan, string? photoUrl)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -384,6 +389,7 @@ public class AdminEventsController : Controller
     /// Agrega una opción de votación temática (legado para eventos de tipo TEMAS).
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddProposalOption(uint eventId, string name, string? slogan, string? photoUrl)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
