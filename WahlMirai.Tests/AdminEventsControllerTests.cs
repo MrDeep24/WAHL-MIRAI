@@ -799,7 +799,7 @@ public sealed class AdminEventsControllerTests
         Assert.Equal(5, postMethods.Count);
         foreach (var method in postMethods)
         {
-            Assert.Null(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+            Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
         }
     }
 }

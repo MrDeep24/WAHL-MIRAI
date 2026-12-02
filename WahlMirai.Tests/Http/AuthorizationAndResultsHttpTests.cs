@@ -485,41 +485,36 @@ public sealed class AuthorizationAndResultsHttpTests
         await LoginAsync(electorClient, ElectorDoc, SharedPassword);
         await LoginAsync(adminClient, AdminDoc, SharedPassword);
 
-        // NOTA: Brecha antiforgery fuera de alcance (R3): ElectorController.ConfirmarVoto ([HttpPost])
-        // no declara [ValidateAntiForgeryToken]; el POST sin token registra el voto y redirige (no retorna 400).
+        // ElectorController.ConfirmarVoto exige [ValidateAntiForgeryToken]: POST sin token retorna 400.
         var voteRes = await electorClient.PostAsync("/Elector/ConfirmarVoto", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["eventId"] = "50",
             ["candidateId"] = "100"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, voteRes.StatusCode);
-        Assert.Equal("/Elector/Dashboard", voteRes.Headers.Location?.OriginalString);
-        Assert.True(await factory.QueryDbAsync(db => db.Votes.AnyAsync(v => v.VotingEventId == 50 && v.CandidateId == 100)));
+        Assert.Equal(HttpStatusCode.BadRequest, voteRes.StatusCode);
+        Assert.False(await factory.QueryDbAsync(db => db.Votes.AnyAsync(v => v.VotingEventId == 50 && v.CandidateId == 100)));
 
-        // NOTA: Brecha antiforgery fuera de alcance (R3): AdminCandidatesController (Approve, Reject, Withdraw)
-        // no declara [ValidateAntiForgeryToken]; el POST sin token aprueba la candidatura (no retorna 400).
+        // AdminCandidatesController exige [ValidateAntiForgeryToken]: POST sin token retorna 400.
         var approveRes = await adminClient.PostAsync("/AdminCandidates/Approve", new FormUrlEncodedContent(new Dictionary<string, string>
         {
             ["candidateId"] = "101",
             ["withExceptions"] = "false"
         }));
-        Assert.Equal(HttpStatusCode.Redirect, approveRes.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, approveRes.StatusCode);
         var approvedCandidate = await factory.QueryDbAsync(db => db.Candidates.SingleAsync(c => c.Id == 101));
-        Assert.Equal("APROBADO", approvedCandidate.Status);
+        Assert.Equal("PENDIENTE", approvedCandidate.Status);
 
-        // NOTA: Brecha antiforgery fuera de alcance (R3): AdminCensusController (11 acciones POST incluyendo DeleteVoter)
-        // no declara [ValidateAntiForgeryToken]; el POST sin token ejecuta el borrado lógico (no retorna 400).
+        // AdminCensusController exige [ValidateAntiForgeryToken]: POST sin token retorna 400.
         var deleteVoterRes = await adminClient.PostAsync("/AdminCensus/DeleteVoter/5", new FormUrlEncodedContent(new Dictionary<string, string>()));
-        Assert.Equal(HttpStatusCode.Redirect, deleteVoterRes.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, deleteVoterRes.StatusCode);
         var deletedVoter = await factory.QueryDbAsync(db => db.Voters.SingleAsync(v => v.Id == 5));
-        Assert.Equal("ELIMINADO", deletedVoter.Status);
+        Assert.Equal("ACTIVO", deletedVoter.Status);
 
-        // NOTA: Brecha antiforgery fuera de alcance (R3): AdminEventsController (Create, Edit, Delete, AddCandidate, AddProposalOption)
-        // no declara [ValidateAntiForgeryToken]; el POST sin token elimina lógicamente el evento (no retorna 400).
+        // AdminEventsController exige [ValidateAntiForgeryToken]: POST sin token retorna 400.
         var deleteEventRes = await adminClient.PostAsync("/AdminEvents/Delete/50", new FormUrlEncodedContent(new Dictionary<string, string>()));
-        Assert.Equal(HttpStatusCode.Redirect, deleteEventRes.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, deleteEventRes.StatusCode);
         var deletedEvent = await factory.QueryDbAsync(db => db.VotingEvents.SingleAsync(e => e.Id == 50));
-        Assert.Equal("ELIMINADO", deletedEvent.Status);
+        Assert.NotEqual("ELIMINADO", deletedEvent.Status);
     }
 
     private static async Task SeedStandardActorsAsync(WahlMiraiWebFactory factory)
