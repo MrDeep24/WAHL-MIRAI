@@ -41,7 +41,7 @@ public interface IEventService
     Task<VotingEvent?> UpdateEventAsync(VotingEvent updatedEvent, List<byte> gradeIds, string clientIp);
 
     /// <summary>Marca una elección como ELIMINADO de forma lógica preservando votos e historial (RN-7.1).</summary>
-    Task<bool> SoftDeleteEventAsync(uint id, string clientIp);
+    Task<bool> SoftDeleteEventAsync(uint id, string clientIp, int? adminUserId = null);
 
     /// <summary>Inscribe administrativamente un candidato en un evento en estado PROGRAMADA.</summary>
     Task<Candidate> AddCandidateAsync(uint eventId, uint voterId, string? slogan, string? photoUrl, string clientIp);

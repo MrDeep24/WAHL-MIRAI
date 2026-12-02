@@ -210,95 +210,116 @@ namespace WahlMirai.Web.Services;
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
             if (!AllowedExtensions.Contains(ext))
                 return Fail($"El archivo «{file.FileName}» tiene un formato no permitido. Use PDF, PNG, JPG o JPEG.");
-            if (file.Length > MaxFileSize)
-                return Fail($"El archivo «{file.FileName}» supera el límite de 10 MB.");
+            if (file.Length == 0 || file.Length > MaxFileSize)
+                return Fail($"El archivo «{file.FileName}» está vacío o supera el límite de 10 MB.");
+            if (!await HasValidMagicBytesAsync(file, ext))
+                return Fail($"El contenido del archivo «{file.FileName}» no corresponde a un {ext.TrimStart('.').ToUpperInvariant()} válido.");
         }
 
-        // 5. Persist files and build candidate
+        // 5. Persist files and build candidate inside a compensating block
         var basePath = _config["CandidacyUploads:BasePath"] ?? Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "candidacy-uploads");
         var uploadBase = Path.Combine(basePath, "candidacies");
         Directory.CreateDirectory(uploadBase);
 
-        string? photoUrl = null;
-        if (dto.Photo != null)
-            photoUrl = await SaveFileAsync(dto.Photo, uploadBase, "photo");
+        var createdFiles = new List<string>();
+        var useTransaction = _context.Database.IsRelational();
+        await using var transaction = useTransaction ? await _context.Database.BeginTransactionAsync() : null;
 
-        string? govPlanUrl = null;
-        if (dto.GovernmentPlan != null)
-            govPlanUrl = await SaveFileAsync(dto.GovernmentPlan, uploadBase, "plan");
-
-        // 6. Get voter full name for the candidate Name field
-        var candidateName = voter != null
-            ? voter.FullName.Trim()
-            : $"Candidato #{voterId}";
-
-        // 7. Create or update candidate
         Candidate candidate;
-        if (isCorrection && existingCandidate != null)
+        try
         {
-            // Reset the existing record
-            candidate = existingCandidate;
-            candidate.Slogan = dto.Slogan?.Trim();
-            if (photoUrl != null) candidate.PhotoUrl = photoUrl;
-            if (govPlanUrl != null) candidate.GovernmentPlanUrl = govPlanUrl;
-            candidate.Status = "PENDIENTE";
-            candidate.RejectionReason = null;
-            candidate.AllowCorrection = false;
-            candidate.ApprovedWithExceptions = false;
-            candidate.ExceptionsDetail = null;
-            candidate.ReviewedByUserId = null;
-            candidate.ReviewedAt = null;
-            candidate.EnrolledAt = now;
+            string? photoUrl = null;
+            if (dto.Photo != null)
+                photoUrl = await SaveFileAsync(dto.Photo, uploadBase, "photo", createdFiles);
 
-            // Remove old proposals and documents to replace them
-            _context.CandidateProposals.RemoveRange(candidate.CandidateProposals);
-            _context.CandidacyDocuments.RemoveRange(candidate.CandidacyDocuments);
-        }
-        else
-        {
-            candidate = new Candidate
+            string? govPlanUrl = null;
+            if (dto.GovernmentPlan != null)
+                govPlanUrl = await SaveFileAsync(dto.GovernmentPlan, uploadBase, "plan", createdFiles);
+
+            // 6. Get voter full name for the candidate Name field
+            var candidateName = voter != null
+                ? voter.FullName.Trim()
+                : $"Candidato #{voterId}";
+
+            // 7. Create or update candidate
+            if (isCorrection && existingCandidate != null)
             {
-                VotingEventId = dto.EventId,
-                VoterId = (uint)voterId,
-                Name = candidateName,
-                Slogan = dto.Slogan?.Trim(),
-                PhotoUrl = photoUrl,
-                GovernmentPlanUrl = govPlanUrl,
-                IsBlankVote = false,
-                Status = "PENDIENTE",
-                EnrolledAt = now
-            };
-            _context.Candidates.Add(candidate);
-        }
-        await _context.SaveChangesAsync();
+                // Reset the existing record
+                candidate = existingCandidate;
+                candidate.Slogan = dto.Slogan?.Trim();
+                if (photoUrl != null) candidate.PhotoUrl = photoUrl;
+                if (govPlanUrl != null) candidate.GovernmentPlanUrl = govPlanUrl;
+                candidate.Status = "PENDIENTE";
+                candidate.RejectionReason = null;
+                candidate.AllowCorrection = false;
+                candidate.ApprovedWithExceptions = false;
+                candidate.ExceptionsDetail = null;
+                candidate.ReviewedByUserId = null;
+                candidate.ReviewedAt = null;
+                candidate.EnrolledAt = now;
 
-        // 8. Save proposals preserving order
-        byte order = 1;
-        foreach (var content in dto.Proposals.Where(p => !string.IsNullOrWhiteSpace(p)))
-        {
-            _context.CandidateProposals.Add(new CandidateProposal
+                // Remove old proposals and documents to replace them
+                _context.CandidateProposals.RemoveRange(candidate.CandidateProposals);
+                _context.CandidacyDocuments.RemoveRange(candidate.CandidacyDocuments);
+            }
+            else
             {
-                CandidateId = candidate.Id,
-                Content = content.Trim(),
-                DisplayOrder = order++
-            });
-        }
+                candidate = new Candidate
+                {
+                    VotingEventId = dto.EventId,
+                    VoterId = (uint)voterId,
+                    Name = candidateName,
+                    Slogan = dto.Slogan?.Trim(),
+                    PhotoUrl = photoUrl,
+                    GovernmentPlanUrl = govPlanUrl,
+                    IsBlankVote = false,
+                    Status = "PENDIENTE",
+                    EnrolledAt = now
+                };
+                _context.Candidates.Add(candidate);
+            }
+            await _context.SaveChangesAsync();
 
-        // 9. Save candidacy documents
-        foreach (var (reqId, file) in dto.Documents)
-        {
-            if (file == null) continue;
-            var fileUrl = await SaveFileAsync(file, uploadBase, $"doc_{reqId}");
-            _context.CandidacyDocuments.Add(new CandidacyDocument
+            // 8. Save proposals preserving order
+            byte order = 1;
+            foreach (var content in dto.Proposals.Where(p => !string.IsNullOrWhiteSpace(p)))
             {
-                CandidateId = candidate.Id,
-                RequirementId = reqId,
-                FileUrl = fileUrl,
-                UploadedAt = now
-            });
-        }
+                _context.CandidateProposals.Add(new CandidateProposal
+                {
+                    CandidateId = candidate.Id,
+                    Content = content.Trim(),
+                    DisplayOrder = order++
+                });
+            }
 
-        await _context.SaveChangesAsync();
+            // 9. Save candidacy documents
+            foreach (var (reqId, file) in dto.Documents)
+            {
+                if (file == null) continue;
+                var fileUrl = await SaveFileAsync(file, uploadBase, $"doc_{reqId}", createdFiles);
+                _context.CandidacyDocuments.Add(new CandidacyDocument
+                {
+                    CandidateId = candidate.Id,
+                    RequirementId = reqId,
+                    FileUrl = fileUrl,
+                    UploadedAt = now
+                });
+            }
+
+            await _context.SaveChangesAsync();
+            if (transaction != null)
+                await transaction.CommitAsync();
+        }
+        catch
+        {
+            if (transaction != null)
+                await transaction.RollbackAsync();
+            foreach (var path in createdFiles)
+            {
+                try { if (System.IO.File.Exists(path)) System.IO.File.Delete(path); } catch { /* best-effort cleanup */ }
+            }
+            throw;
+        }
 
         // 10. Audit
         await _auditService.LogAsync(
@@ -336,7 +357,24 @@ namespace WahlMirai.Web.Services;
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private async Task<string> SaveFileAsync(IFormFile file, string uploadBase, string prefix)
+    private static async Task<bool> HasValidMagicBytesAsync(IFormFile file, string ext)
+    {
+        var header = new byte[8];
+        await using var stream = file.OpenReadStream();
+        var read = await stream.ReadAsync(header, 0, header.Length);
+        if (read < 4) return false;
+
+        return ext switch
+        {
+            ".pdf" => header[0] == 0x25 && header[1] == 0x50 && header[2] == 0x44 && header[3] == 0x46, // %PDF
+            ".png" => read >= 8 && header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47
+                                && header[4] == 0x0D && header[5] == 0x0A && header[6] == 0x1A && header[7] == 0x0A,
+            ".jpg" or ".jpeg" => header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            _ => false
+        };
+    }
+
+    private async Task<string> SaveFileAsync(IFormFile file, string uploadBase, string prefix, List<string>? createdFiles = null)
     {
         var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
         var fileName = $"{prefix}_{Guid.NewGuid():N}{ext}";
@@ -348,6 +386,7 @@ namespace WahlMirai.Web.Services;
         var cipher = _docEncryptor.Encrypt(plain);
         var fullPath = Path.Combine(uploadBase, fileName + ".enc");
         await System.IO.File.WriteAllTextAsync(fullPath, cipher);
+        createdFiles?.Add(fullPath);
         return $"/uploads/candidacies/{fileName}.enc";
     }
 

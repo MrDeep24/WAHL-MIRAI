@@ -81,9 +81,9 @@ public class RegistroStep2ViewModel
     /// <summary>Contraseña definida por el estudiante cumpliendo requisitos de complejidad.</summary>
     [Required(ErrorMessage = "La contraseña es obligatoria.")]
     [DataType(DataType.Password)]
-    [MinLength(8, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
+    [MinLength(Services.PasswordComplexityValidator.MinLength, ErrorMessage = "La contraseña debe tener al menos 8 caracteres.")]
     [RegularExpression(
-        @"^(?=.*[A-Z])(?=.*[!@#$%^&*()_+\-=\[\]{};':""\\|,.<>\/?`~]).*$",
+        Services.PasswordComplexityValidator.ComplexityPattern,
         ErrorMessage = "La contraseña debe contener al menos una letra mayúscula y un símbolo especial.")]
     [Display(Name = "Contraseña")]
     public string Password { get; set; } = string.Empty;

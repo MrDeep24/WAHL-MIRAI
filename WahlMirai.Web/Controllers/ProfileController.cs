@@ -136,14 +136,9 @@ public class ProfileController : Controller
         if (string.IsNullOrEmpty(request?.CurrentPassword))
             return Json(new { ok = false, message = "Debes ingresar tu contraseña actual." });
 
-        if (string.IsNullOrEmpty(request.NewPassword) || request.NewPassword.Length < 8)
-            return Json(new { ok = false, message = "La nueva contraseña debe tener al menos 8 caracteres." });
-
-        if (!Regex.IsMatch(request.NewPassword, @"[A-Z]"))
-            return Json(new { ok = false, message = "La nueva contraseña debe contener al menos una letra mayúscula." });
-
-        if (!Regex.IsMatch(request.NewPassword, @"[!@#$%^&*()\-_=+\[\]{};':""|,.<>/?`~]"))
-            return Json(new { ok = false, message = "La nueva contraseña debe contener al menos un símbolo especial (!@#$%...)." });
+        var (isPasswordValid, passwordError) = PasswordComplexityValidator.Validate(request.NewPassword);
+        if (!isPasswordValid)
+            return Json(new { ok = false, message = passwordError });
 
         if (request.NewPassword != request.ConfirmNewPassword)
             return Json(new { ok = false, message = "Las contraseñas nuevas no coinciden." });

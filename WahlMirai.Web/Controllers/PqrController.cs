@@ -59,17 +59,26 @@ public class PqrController : Controller
 
     [HttpGet("/Pqr/Mine")]
     [Authorize(Roles = "ELECTOR")]
-    /// <summary>Devuelve al elector autenticado sus propios tickets PQR (RF-M08-01).</summary>
-    public async Task<IActionResult> Mine()
+    /// <summary>Devuelve al elector autenticado sus propios tickets PQR paginados (RF-M08-01).</summary>
+    public async Task<IActionResult> Mine(int pageNumber = 1, int pageSize = 20)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!int.TryParse(userIdStr, out int userId))
             return Json(new { ok = false, message = "Sesión no válida." });
 
-        var list = await _context.PqrTickets
+        pageNumber = Math.Max(1, pageNumber);
+        pageSize = Math.Clamp(pageSize, 1, 50);
+
+        var query = _context.PqrTickets
             .AsNoTracking()
-            .Where(t => t.UserId == (uint)userId)
+            .Where(t => t.UserId == (uint)userId);
+
+        var totalCount = await query.CountAsync();
+
+        var list = await query
             .OrderByDescending(t => t.CreatedAt)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .Select(t => new
             {
                 id = t.Id,
@@ -82,7 +91,7 @@ public class PqrController : Controller
             })
             .ToListAsync();
 
-        return Json(new { ok = true, tickets = list });
+        return Json(new { ok = true, tickets = list, totalCount, pageNumber, pageSize });
     }
 
     [HttpPost]
