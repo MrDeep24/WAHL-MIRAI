@@ -86,7 +86,7 @@ public class PromotionService : IPromotionService
 
         var pendingWhitelist = await _context.CensusWhitelists
             .Include(w => w.Grade)
-            .Where(w => w.ClaimedAt == null)
+            .Where(w => w.ClaimedAt == null && w.Status == "PENDIENTE")
             .ToListAsync();
 
         var previewList = new List<VoterPromotionDetail>();
@@ -208,7 +208,7 @@ public class PromotionService : IPromotionService
 
         var pendingWhitelist = await _context.CensusWhitelists
             .Include(w => w.Grade)
-            .Where(w => w.ClaimedAt == null)
+            .Where(w => w.ClaimedAt == null && w.Status == "PENDIENTE")
             .ToListAsync();
 
         using var transaction = await _context.Database.BeginTransactionAsync();
@@ -270,8 +270,9 @@ public class PromotionService : IPromotionService
                 }
                 else if (entry.Grade.IsLastGrade)
                 {
-                    // Al egresar de la lista blanca, se excluye de futuras promociones
-                    entry.ExcluirDePromocion = true;
+                    // Al egresar de la lista blanca, pasa a estado EGRESADO (impide auto-registro posterior)
+                    entry.Status = "EGRESADO";
+                    entry.ExcluirDePromocion = false;
                     totalGraduated++;
                     whitelistGraduated++;
                 }

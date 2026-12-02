@@ -78,6 +78,11 @@ public partial class CensusWhitelist
     public bool ExcluirDePromocion { get; set; }
 
     /// <summary>
+    /// Estado de la entrada en lista blanca: PENDIENTE, RECLAMADO o EGRESADO.
+    /// </summary>
+    public string Status { get; set; } = "PENDIENTE";
+
+    /// <summary>
     /// NULL = not yet claimed.
     /// Set to UTC NOW() when the student completes self-registration (RN-1.1).
     /// Written by M01-00 as part of the atomic SELF_REGISTER transaction.

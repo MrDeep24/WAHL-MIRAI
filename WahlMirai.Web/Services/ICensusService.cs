@@ -409,6 +409,10 @@ public class CensusService : ICensusService
             voter.EncryptedDocument = _encryptionService.Encrypt(newDocument);
         }
 
+        var allowedStatuses = new HashSet<string>(StringComparer.Ordinal) { "ACTIVO", "INACTIVO", "ELIMINADO", "EGRESADO" };
+        if (!allowedStatuses.Contains(status))
+            throw new ArgumentException("Estado de cuenta no permitido.");
+
         voter.FullName = fullName;
         voter.ContactEmail = contactEmail;
         voter.GradeId = gradeId;
@@ -855,11 +859,6 @@ public class CensusService : ICensusService
                     }
                 }
 
-                if (!gradeId.HasValue && grades.Any())
-                {
-                    gradeId = grades.First().Id; // Fallback al primer grado registrado si no se especificó
-                }
-
                 if (!gradeId.HasValue)
                 {
                     result.ErrorCount++;
@@ -1025,7 +1024,7 @@ public class CensusService : ICensusService
 
         var fallbackQuery = _context.CensusWhitelists
             .Include(w => w.Grade)
-            .Where(w => w.ClaimedAt == null)
+            .Where(w => w.ClaimedAt == null && w.Status == "PENDIENTE")
             .AsQueryable();
 
         if (gradeId.HasValue && gradeId.Value > 0)
@@ -1090,7 +1089,7 @@ public class CensusService : ICensusService
     {
         var totalUploaded = await _context.CensusWhitelists.CountAsync();
         var totalClaimed  = await _context.CensusWhitelists.CountAsync(w => w.ClaimedAt != null);
-        var totalPending  = await _context.CensusWhitelists.CountAsync(w => w.ClaimedAt == null);
+        var totalPending  = await _context.CensusWhitelists.CountAsync(w => w.ClaimedAt == null && w.Status == "PENDIENTE");
 
         return new WhitelistStatsDto
         {

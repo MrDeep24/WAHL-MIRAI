@@ -689,6 +689,7 @@ window.WahlMiraiLocaleData.ja = {
       "Activo": "有効",
       "Eliminado": "削除済み",
       "Egresado": "卒業生",
+      "INACTIVO": "無効",
       "Estudiante Regular": "一般生徒",
       "Habilitado": "有効",
       "Repitente": "留年生",
