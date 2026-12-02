@@ -689,6 +689,7 @@ window.WahlMiraiLocaleData.zh = {
       "Activo": "有效",
       "Eliminado": "已删除",
       "Egresado": "毕业生",
+      "INACTIVO": "停用",
       "Estudiante Regular": "在校学生",
       "Habilitado": "已启用",
       "Repitente": "留级生",

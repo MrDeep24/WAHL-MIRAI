@@ -179,6 +179,7 @@ public class ElectorController : Controller
     /// Registra de forma transaccional el sufragio único y anónimo del elector para la elección dada.
     /// </summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ConfirmarVoto(int eventId, int candidateId)
     {
         var userIdStr = User.FindFirstValue(ClaimTypes.NameIdentifier);

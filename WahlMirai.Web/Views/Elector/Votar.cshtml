@@ -139,6 +139,7 @@
                                 Volver al tarjetón
                             </button>
                             <form method="post" action="/Elector/ConfirmarVoto" class="flex-1 flex">
+                                @Html.AntiForgeryToken()
                                 <input type="hidden" name="eventId" value="@eventId" />
                                 <input type="hidden" name="candidateId" value="@c.Id" />
                                 <button type="submit" class="w-full bg-[#006d37] hover:bg-[#005a2d] text-white rounded-xl py-3 px-4 font-semibold text-sm flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer">

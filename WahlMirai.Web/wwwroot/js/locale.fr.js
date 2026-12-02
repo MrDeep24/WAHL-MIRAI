@@ -689,6 +689,7 @@ window.WahlMiraiLocaleData.fr = {
       "Activo": "Actif",
       "Eliminado": "Supprimé",
       "Egresado": "Diplômé",
+      "INACTIVO": "INACTIF",
       "Estudiante Regular": "Élève régulier",
       "Habilitado": "Activé",
       "Repitente": "Redoublant",

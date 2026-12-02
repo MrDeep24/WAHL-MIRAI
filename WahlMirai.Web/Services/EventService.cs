@@ -156,6 +156,16 @@ public class EventService : IEventService
             throw new InvalidOperationException("No se puede editar un proceso electoral en estado FINALIZADA. La elección es de solo lectura (RN-7.2).");
         }
 
+        if (currentStatus == "ACTIVA" && existing.EventGrades.Count > 0)
+        {
+            var existingGrades = existing.EventGrades.Select(g => g.GradeId).OrderBy(x => x).ToList();
+            var incomingGrades = (gradeIds ?? new List<byte>()).OrderBy(x => x).ToList();
+            if (!existingGrades.SequenceEqual(incomingGrades))
+            {
+                throw new InvalidOperationException("No se pueden modificar los grados habilitados mientras la votación está ACTIVA.");
+            }
+        }
+
         if (updatedEvent.ElectionType != "PERSONAS" && existing.ElectionType == "PERSONAS")
         {
             throw new ArgumentException("Solo se admiten procesos electorales de tipo PERSONAS (RF-M03-01).");
@@ -222,7 +232,7 @@ public class EventService : IEventService
     /// <summary>
     /// Marca la elección como ELIMINADO (borrado lógico RN-7.1) y asienta auditoría.
     /// </summary>
-    public async Task<bool> SoftDeleteEventAsync(uint id, string clientIp)
+    public async Task<bool> SoftDeleteEventAsync(uint id, string clientIp, int? adminUserId = null)
     {
         var ev = await _context.VotingEvents.FindAsync(id);
         if (ev == null || ev.Status == "ELIMINADO") return false;
@@ -231,7 +241,7 @@ public class EventService : IEventService
         ev.DeletedAt = _timeProvider.GetUtcNow().UtcDateTime;
 
         await _context.SaveChangesAsync();
-        await _auditService.LogAsync("EVENT_DELETED", null, "voting_events", (int)id, "status", "PROGRAMADA/ACTIVA/FINALIZADA", "ELIMINADO", null, clientIp);
+        await _auditService.LogAsync("EVENT_DELETED", adminUserId, "voting_events", (int)id, "status", "PROGRAMADA/ACTIVA/FINALIZADA", "ELIMINADO", null, clientIp);
         
         return true;
     }

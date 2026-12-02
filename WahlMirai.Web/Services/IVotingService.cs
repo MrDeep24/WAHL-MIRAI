@@ -166,7 +166,7 @@ public class VotingService : IVotingService
                 VotingEventId = (uint)eventId,
                 CandidateId = (uint)candidateId,
                 VoteHash = voteHash,
-                VotedAt = utcNow
+                VotedAt = new DateTime(utcNow.Year, utcNow.Month, utcNow.Day, utcNow.Hour, 0, 0, DateTimeKind.Utc)
             };
 
             _context.Votes.Add(vote);

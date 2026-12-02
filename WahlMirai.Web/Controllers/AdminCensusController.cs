@@ -83,6 +83,7 @@ public class AdminCensusController : Controller
 
     /// <summary>Actualiza datos personales, grado, estado o documento de un usuario del censo.</summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditVoter(int id, string document, string fullName, string contactEmail, byte? gradeId, byte roleId, string status, bool excluirDePromocion)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -102,6 +103,7 @@ public class AdminCensusController : Controller
 
     /// <summary>Realiza la baja lógica (ELIMINADO) de un usuario e invalida su sesión (RN-14).</summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteVoter(int id)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -113,6 +115,7 @@ public class AdminCensusController : Controller
 
     /// <summary>Restaura un usuario previamente eliminado lógicamente a estado ACTIVO.</summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> RestoreVoter(int id)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -124,6 +127,7 @@ public class AdminCensusController : Controller
 
     /// <summary>Genera una nueva contraseña temporal aleatoria y la encola para envío por correo.</summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetPassword(int id)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -164,6 +168,7 @@ public class AdminCensusController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddToWhitelist(string document, string fullName, byte gradeId, bool excluirDePromocion, string? contactEmail = null, string? returnUrl = null)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -189,12 +194,14 @@ public class AdminCensusController : Controller
 
     // Compatibilidad: redirige cualquier intento de AddVoter hacia la lista blanca
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddVoter(string document, string fullName, byte gradeId, bool excluirDePromocion, string? contactEmail = null)
     {
         return await AddToWhitelist(document, fullName, gradeId, excluirDePromocion, contactEmail, Url.Action(nameof(Index)));
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> EditWhitelistEntry(uint id, string fullName, byte gradeId, bool excluirDePromocion, string? contactEmail = null)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -216,6 +223,7 @@ public class AdminCensusController : Controller
     }
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteWhitelistEntry(uint id)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -239,20 +247,32 @@ public class AdminCensusController : Controller
 
     /// <summary>Procesa la carga masiva de estudiantes autorizados en formato CSV (RFC 4180).</summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CargaCsv(IFormFile csvFile, string? returnUrl = null)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
         var adminUserId = CurrentUserId();
 
+        const long MaxCsvSizeBytes = 5 * 1024 * 1024; // 5 MB
+
         if (csvFile == null || csvFile.Length == 0)
         {
             TempData["Error"] = "Por favor seleccione un archivo CSV válido para cargar.";
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
+            return RedirectToAction(nameof(PendingWhitelist));
+        }
+
+        if (csvFile.Length > MaxCsvSizeBytes)
+        {
+            TempData["Error"] = "El archivo CSV supera el tamaño máximo permitido (5 MB).";
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction(nameof(PendingWhitelist));
         }
 
         if (!csvFile.FileName.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
             TempData["Error"] = "Formato de archivo no permitido. Debe seleccionar un archivo con extensión .csv";
+            if (!string.IsNullOrWhiteSpace(returnUrl) && Url.IsLocalUrl(returnUrl)) return Redirect(returnUrl);
             return RedirectToAction(nameof(PendingWhitelist));
         }
 
@@ -311,6 +331,7 @@ public class AdminCensusController : Controller
 
     /// <summary>Ejecuta la promoción anual de grados escolares y marca egresados del último grado.</summary>
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> RunPromotion(bool force = false)
     {
         var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "Unknown";
@@ -331,6 +352,7 @@ public class AdminCensusController : Controller
     // ── Migración de Datos (Cifrado) ─────────────────────────────────────────────
 
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> MigrateDocuments()
     {
         var voters = await _context.Voters.ToListAsync();

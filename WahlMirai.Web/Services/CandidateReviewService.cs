@@ -343,6 +343,9 @@ public class CandidateReviewService : ICandidateReviewService
         if (candidate.Status != "APROBADO")
             throw new InvalidOperationException("Solo se pueden retirar candidaturas previamente aprobadas.");
 
+        if (await _context.Votes.AnyAsync(v => v.CandidateId == candidateId))
+            throw new InvalidOperationException("No se puede retirar una candidatura que ya tiene votos emitidos en la elección.");
+
         var oldStatus = candidate.Status;
 
         candidate.Status = "RETIRADO";

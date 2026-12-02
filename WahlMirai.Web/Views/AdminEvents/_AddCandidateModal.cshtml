@@ -41,6 +41,7 @@
             </div>
 
             <form action="/AdminEvents/AddCandidate" method="post" id="addCandidateForm" class="hidden border-t border-border-subtle pt-5">
+                @Html.AntiForgeryToken()
                 <input type="hidden" name="eventId" value="@Model.Id" />
                 <input type="hidden" name="voterId" id="selectedVoterId" required />
                 

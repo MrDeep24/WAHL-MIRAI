@@ -113,7 +113,7 @@ public class WhitelistService : IWhitelistService
     {
         return await _context.CensusWhitelists
             .Include(w => w.Grade)
-            .FirstOrDefaultAsync(w => w.DocumentHash == documentHash && w.ClaimedAt == null);
+            .FirstOrDefaultAsync(w => w.DocumentHash == documentHash && w.ClaimedAt == null && w.Status == "PENDIENTE");
     }
 
     /// <inheritdoc />
@@ -129,7 +129,7 @@ public class WhitelistService : IWhitelistService
     {
         return await _context.CensusWhitelists
             .Include(w => w.Grade)
-            .FirstOrDefaultAsync(w => w.Id == id && w.ClaimedAt == null);
+            .FirstOrDefaultAsync(w => w.Id == id && w.ClaimedAt == null && w.Status == "PENDIENTE");
     }
 
     /// <inheritdoc />
@@ -146,8 +146,8 @@ public class WhitelistService : IWhitelistService
             .Include(w => w.Grade)
             .FirstOrDefaultAsync(w => w.Id == whitelistId);
 
-        if (entry == null || entry.ClaimedAt != null)
-            throw new InvalidOperationException("Whitelist entry not found or already claimed.");
+        if (entry == null || entry.ClaimedAt != null || entry.Status != "PENDIENTE")
+            throw new InvalidOperationException("Whitelist entry not found, already claimed, or graduated.");
 
         // D2 & D3: users.contact_email must come exclusively from census_whitelist.contact_email
         var effectiveEmail = !string.IsNullOrWhiteSpace(entry.ContactEmail)
@@ -206,6 +206,7 @@ public class WhitelistService : IWhitelistService
             // 2. Mark the whitelist entry as claimed (RN-1.1).
             entry.ClaimedAt       = DateTime.UtcNow;
             entry.ClaimedByUserId = voter.Id;
+            entry.Status          = "RECLAMADO";
 
             // 3. Insert audit_log entry directly — do NOT call AuditService.LogAsync,
             //    because that method issues its own SaveChangesAsync which would conflict

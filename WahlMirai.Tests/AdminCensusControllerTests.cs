@@ -209,8 +209,8 @@ public sealed class AdminCensusControllerTests
 
         var result = await controller.CargaCsv(file, "/AdminCensus/Index");
 
-        var redirect = Assert.IsType<RedirectToActionResult>(result);
-        Assert.Equal(nameof(AdminCensusController.PendingWhitelist), redirect.ActionName);
+        var redirect = Assert.IsType<RedirectResult>(result);
+        Assert.Equal("/AdminCensus/Index", redirect.Url);
         Assert.NotNull(controller.TempData["Error"]);
         Assert.Empty(context.CensusWhitelists);
         Assert.Empty(context.EmailQueues);
@@ -853,7 +853,7 @@ public sealed class AdminCensusControllerTests
         Assert.Equal(11, postMethods.Count);
         foreach (var method in postMethods)
         {
-            Assert.Null(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+            Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
         }
     }
 }

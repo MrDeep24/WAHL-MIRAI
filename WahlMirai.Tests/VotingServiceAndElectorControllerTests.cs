@@ -874,6 +874,6 @@ public sealed class VotingServiceAndElectorControllerTests
         var method = typeof(ElectorController).GetMethod(nameof(ElectorController.ConfirmarVoto));
         Assert.NotNull(method);
         var antiforgery = method!.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>();
-        Assert.Null(antiforgery);
+        Assert.NotNull(antiforgery);
     }
 }

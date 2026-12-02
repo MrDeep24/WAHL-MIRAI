@@ -689,6 +689,7 @@ window.WahlMiraiLocaleData.en = {
       "Activo": "Active",
       "Eliminado": "Deleted",
       "Egresado": "Graduated",
+      "INACTIVO": "INACTIVE",
       "Estudiante Regular": "Regular Student",
       "Habilitado": "Enabled",
       "Repitente": "Repeater",

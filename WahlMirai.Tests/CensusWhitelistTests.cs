@@ -517,7 +517,8 @@ public class CensusWhitelistTests
         Assert.Equal((byte)2, w1!.GradeId); // 6° promovido a 7°
 
         var w2 = await context.CensusWhitelists.FindAsync((uint)102);
-        Assert.True(w2!.ExcluirDePromocion); // Excluido de futuras promociones
+        Assert.Equal("EGRESADO", w2!.Status); // Marcado como egresado en lista blanca
+        Assert.False(w2.ExcluirDePromocion);
 
         var w3 = await context.CensusWhitelists.FindAsync((uint)103);
         Assert.Equal((byte)1, w3!.GradeId); // Se mantuvo en 6°

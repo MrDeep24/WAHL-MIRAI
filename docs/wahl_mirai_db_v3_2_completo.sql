@@ -145,6 +145,7 @@ CREATE TABLE `census_whitelist` (
     `contact_email`         VARCHAR(150)    NULL     DEFAULT NULL COMMENT 'Correo de contacto preautorizado para verificación OTP en auto-registro',
     `grade_id`               TINYINT UNSIGNED NOT NULL,
     `excluir_de_promocion`  TINYINT(1)      NOT NULL DEFAULT 0 COMMENT '1 = repitente, se omite en la promoción masiva mientras no se auto-registre',
+    `status`                ENUM('PENDIENTE','RECLAMADO','EGRESADO') NOT NULL DEFAULT 'PENDIENTE' COMMENT 'Estado de la entrada en lista blanca; EGRESADO bloquea el auto-registro',
     `claimed_at`            DATETIME        NULL     DEFAULT NULL COMMENT 'NULL = aún no reclamado; se completa al auto-registrarse (RN-1.1)',
     `claimed_by_user_id`    INT UNSIGNED    NULL     DEFAULT NULL COMMENT 'FK a users.id una vez reclamado',
     `uploaded_by_user_id`   INT UNSIGNED    NOT NULL COMMENT 'Administrador que cargó esta entrada',
@@ -336,8 +337,14 @@ CREATE TABLE `voting_events` (
         ),
     CONSTRAINT `chk_ve_stage_sequence`
         CHECK (
-            (`proposals_start_date` > `registration_end_date`)
-            OR (`proposals_start_date` = `registration_end_date` AND `proposals_start_time` >= `registration_end_time`)
+            (
+                (`proposals_start_date` > `registration_end_date`)
+                OR (`proposals_start_date` = `registration_end_date` AND `proposals_start_time` >= `registration_end_time`)
+            )
+            AND (
+                (`voting_start_date` > `proposals_end_date`)
+                OR (`voting_start_date` = `proposals_end_date` AND `voting_start_time` >= `proposals_end_time`)
+            )
         )
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4
@@ -604,7 +611,7 @@ SELECT
     w.id, w.document_hash, w.encrypted_document, w.full_name, w.contact_email, w.grade_id, g.name AS grade, w.excluir_de_promocion, w.created_at
 FROM `census_whitelist` w
 LEFT JOIN `grades` g ON g.id = w.grade_id
-WHERE w.claimed_at IS NULL
+WHERE w.claimed_at IS NULL AND w.status = 'PENDIENTE'
 ORDER BY w.created_at ASC;
 
 -- Cola pendiente de correos, lista para que el worker de envío progresivo la consuma (RN-9)

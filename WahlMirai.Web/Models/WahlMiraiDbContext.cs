@@ -220,6 +220,11 @@ public partial class WahlMiraiDbContext : DbContext
             entity.Property(e => e.ExcluirDePromocion)
                 .HasComment("1 = repitente, se omite en la promoción masiva mientras no se auto-registre")
                 .HasColumnName("excluir_de_promocion");
+            entity.Property(e => e.Status)
+                .HasDefaultValueSql("'PENDIENTE'")
+                .HasComment("Estado de la entrada en lista blanca; EGRESADO bloquea el auto-registro")
+                .HasColumnType("enum('PENDIENTE','RECLAMADO','EGRESADO')")
+                .HasColumnName("status");
             entity.Property(e => e.ClaimedAt)
                 .HasComment("NULL = aún no reclamado; se completa al auto-registrarse (RN-1.1)")
                 .HasColumnType("datetime")

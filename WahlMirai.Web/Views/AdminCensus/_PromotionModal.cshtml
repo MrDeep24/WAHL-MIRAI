@@ -118,6 +118,7 @@
 </p>
 
 <form action="/AdminCensus/RunPromotion" method="post" class="flex gap-3" onsubmit="return confirm('¿Está seguro de ejecutar la promoción de año lectivo para todos los electores y lista blanca? Esta acción modificará los grados en la base de datos.');">
+    @Html.AntiForgeryToken()
     @if (Model.HasRunThisYear)
     {
         <input type="hidden" name="force" value="true" />

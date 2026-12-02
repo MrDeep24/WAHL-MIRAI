@@ -167,7 +167,7 @@ WahlMirai.Web/
 │   ├── AdminEventsController.cs      # CRUD de Elecciones, etapas y requisitos de cargos (M03)
 │   ├── AuthController.cs             # Login, Logout, Auto-registro en 3 pasos (Registro/VerificarCodigo/Completar) y CambiarClave (M01)
 │   ├── CandidacyController.cs        # Autopostulación de electores (Apply), estado (Status) y dashboard (Index) (M04)
-│   ├── ElectorController.cs          # Dashboard de elector, emisión de voto (Votar/EmitirVoto) y propuestas (M05)
+│   ├── ElectorController.cs          # Dashboard de elector, emisión de voto (Votar/ConfirmarVoto) y propuestas (M05)
 │   ├── ErrorController.cs            # Páginas de error HTTP amigables (404, 500, etc.)
 │   ├── HomeController.cs             # Portada del sistema y redirecciones según rol autenticado
 │   ├── PqrController.cs              # Centro de ayuda (/Ayuda, /Pqr público), creación de PQR y gestión admin (M08)
@@ -705,7 +705,7 @@ sequenceDiagram
         Elec-->>Elector: Redirige a /Results/{eventId} ("Ya has participado")
     else Apto para votar
         Elec-->>Elector: Renderiza Tarjetón Electoral (Candidatos APROBADOS + Blanco)
-        Elector->>Elec: POST /Elector/EmitirVoto (eventId, candidateId)
+        Elector->>Elec: POST /Elector/ConfirmarVoto (eventId, candidateId)
         Elec->>VS: CastVoteAsync(userId, eventId, candidateId)
         VS->>DB: INSERT INTO event_participations (user_id, voting_event_id)
         VS->>DB: INSERT INTO votes (voting_event_id, candidate_id, vote_hash) [ANÓNIMO, sin user_id]
@@ -762,7 +762,7 @@ sequenceDiagram
   * `POST /AdminCensus/DeleteWhitelistEntry`: Eliminación de entrada no reclamada de lista blanca.
   * `POST /AdminCensus/CargaCsv`: Importación masiva en transacción atómica con reporte de duplicados y errores de fila. Utiliza un parser compatible con RFC 4180 con soporte para BOM UTF-8 (`\uFEFF`), autodetección de delimitador (coma `,` o punto y coma `;`), campos entrecomillados con comillas dobles escapadas (`""`) y saltos de línea embebidos, exigiendo `correo_contacto` obligatorio en la tercera columna esperada (`documento,nombre,correo_contacto,grado_id,excluir_promocion`).
   * `GET /AdminCensus/DescargarPlantillaCsv`: Descarga oficial de la plantilla CSV.
-  * `POST /AdminCensus/PromocionAnual`: Promueve el grado escolar de electores activos y entradas de lista blanca según `sequence_order` (RF-M02-02).
+  * `POST /AdminCensus/RunPromotion`: Promueve el grado escolar de electores activos y entradas de lista blanca según `sequence_order` (RF-M02-02).
   * **Advertencia de Custodia Institucional (RF-M02-00, RF-M02-01):** Tanto la vista de gestión de lista blanca (`PendingWhitelist`) como el modal de carga masiva CSV (`CargaCsv`) integran un banner de advertencia visible y permanente que recuerda al Administrador que la carga y tratamiento de documentos de identidad y correos electrónicos de estudiantes o acudientes exige autorización institucional previa y custodia conforme a las políticas escolares de protección de datos.
 
 ### 5.3 M03 — Gestión de Elecciones, Cargos y Etapas
@@ -794,7 +794,7 @@ sequenceDiagram
   * `GET /Elector/Dashboard`: Elecciones disponibles según el grado del estudiante.
   * `GET /Elector/Propuestas/{id}`: Consulta de planes de gobierno y propuestas durante etapa `PROPUESTAS`.
   * `GET /Elector/Votar/{id}`: Tarjetón electoral interactivo; solo accesible en etapa `ACTIVA` y si no ha votado.
-  * `POST /Elector/EmitirVoto`: Inserta en `event_participations` para control anti-duplicado y registra de forma completamente anónima en `votes` con `vote_hash` SHA-256 (sin FK al usuario).
+  * `POST /Elector/ConfirmarVoto`: Inserta en `event_participations` para control anti-duplicado y registra de forma completamente anónima en `votes` con `vote_hash` SHA-256 (sin FK al usuario).
 
 ### 5.6 M06 — Escrutinio y Resultados en Tiempo Real
 * **Controlador:** [ResultsController.cs](../WahlMirai.Web/Controllers/ResultsController.cs) (`[Authorize]`).
