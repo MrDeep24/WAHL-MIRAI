@@ -3,6 +3,21 @@
 **Proyecto:** Wahl Mirai — Sistema de Votaciones Digitales Estudiantiles (ASP.NET Core MVC)  
 **Developer:** `Kevin` (dev 1)
 
+## 📅 02 diciembre 2026 14:14:43 -05:00 — Consolidación de Manuales, Unificación de Ficha 3171695 y Mejora Integral APA 7 (v3.2)
+
+- **Consolidación de Manuales en `docs/Manuales/`:**
+  - Eliminados los manuales duplicados y sus versiones Markdown redundantes en `docs/` (`4_Manual_Usuario.md`, `5_Manual_Instalacion.md`, `Manual_Migracion_y_Respaldo_WAHL_MIRAI.md`, `Plan_Mantenimiento_y_Soporte_WAHL_MIRAI.md`, `Informe_Tecnico_Wahl_Mirai_APA7.docx`, `Manual_de_Usuario_Wahl_Mirai.docx`), así como el duplicado `docs/Manuales/Informe_Tecnico_Wahl_Mirai_APA7.docx`.
+  - Conservados los 5 manuales únicos exclusivamente dentro de `docs/Manuales/` (`Manual_Tecnico_Wahl_Mirai_APA7.docx`, `Manual_de_Usuario_Wahl_Mirai.docx`, `Manual_de_Instalacion_Wahl_Mirai.docx`, `Manual_Migracion_y_Respaldo_WAHL_MIRAI.docx`, `Plan_Mantenimiento_y_Soporte_WAHL_MIRAI.docx`).
+
+- **Unificación de Ficha SENA (`3171695`) y Autoría:**
+  - Reemplazada la ficha antigua `228118` por `3171695` en `Plan_de_Pruebas_Camilo.docx`, `Plan_de_Pruebas_Kevin.docx` y `Plan_de_Pruebas_Sneider.docx` (`0` ocurrencias restantes de `228118` en `docs/`).
+  - Agregados los nombres completos de los tres integrantes (**Camilo Andrés Camelo Romero**, **Duber Sneider Luligo Sancho** y **Kevin Santiago Rodríguez Oliveros**) junto con la Ficha `3171695` en la portada del Manual Técnico y en la tabla de Control del documento de los 4 manuales restantes en `docs/Manuales/`.
+
+- **Mejora Integral de `docs/Manuales/Manual_Tecnico_Wahl_Mirai_APA7.docx` (APA 7 + v3.2 + Diagramas):**
+  - Aplicados estilos jerárquicos de Word (`Heading 1/2/3`), `Times New Roman` 12 pt, márgenes de 2.54 cm, numeración de páginas (`PAGE`) en encabezado, `Tabla de Contenido` automática (`TOC`), numeración continua de capítulos (`1. Introducción` a `8. Conclusiones`), sección `Referencias` en formato APA 7 y formato uniforme en todas las tablas (`21` tablas XML, `14` tituladas) y figuras (`56` figuras numeradas, `57` imágenes incrustadas).
+  - Reemplazado el diagrama de texto ASCII en Despliegue por diagramas gráficos reales de `docs/` y `docs/diagramas/` (`figura_1` a `figura_4_3`, `arquitectura_wahl_mirai.png`, `diagrama_respaldo_wahl_mirai.png`), e integradas las especificaciones y diagramas modulares `M01–M09` de `docs/diagramas_Especificados/` (Casos de Uso, Actividades, Secuencias, Clases y MER).
+  - Actualizada la versión del documento a `v3.2`, documentada la app móvil `.NET 10 MAUI` (`WahlMirai.Movil`) con los 8 endpoints de `MobileApiController`, Cloudflare Tunnel / respaldo separado (`scripts/backup-wahlmirai.ps1`), y corregido el conteo de pruebas automatizadas a `29` suites en `WahlMirai.Tests`.
+
 ## 📅 02 diciembre 2026 13:32:10 -05:00 — Cierre de Brechas de Seguridad, Integridad de Datos y Consistencia (M01–M08, DDL y Móvil)
 
 - **Seguridad CSRF y Autorización en Tiempo Real (`M02`, `M03`, `M04`, `M05`, `M06`):**
