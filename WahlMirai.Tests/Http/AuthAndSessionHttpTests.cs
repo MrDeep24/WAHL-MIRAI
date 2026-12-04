@@ -406,11 +406,12 @@ public sealed class AuthAndSessionHttpTests
     }
 
     /// <summary>
-    /// RF-M07-01 (Brecha documentada R3): <c>POST /Auth/CambiarClave</c> actualmente procesa la solicitud
-    /// sin exigir <c>[ValidateAntiForgeryToken]</c> y actualiza la contraseña cuando se omite el token.
+    /// RF-M07-01 / Regresión CSRF (H-M01-01): <c>POST /Auth/CambiarClave</c> exige token
+    /// antiforgery válido (<c>[ValidateAntiForgeryToken]</c>), rechaza con <c>400 BadRequest</c>
+    /// cuando se omite el token sin alterar la contraseña, y acepta cuando el token es válido.
     /// </summary>
     [Fact]
-    public async Task CambiarClave_Post_WithoutAntiforgeryToken_CurrentlySucceeds_DocumentedGap()
+    public async Task CambiarClave_Post_MissingAntiforgeryToken_Returns400BadRequest_AndValidTokenSucceeds()
     {
         await using var factory = new WahlMiraiWebFactory();
         await SeedElectorAsync(factory, id: 106, document: DefaultElectorDocument, password: DefaultPassword);
@@ -420,11 +421,22 @@ public sealed class AuthAndSessionHttpTests
 
         const string newPassword = "UpdatedPass!2026";
 
-        // NOTA: Brecha antiforgery fuera de alcance (R3): AuthController.CambiarClave ([HttpPost])
-        // carece de [ValidateAntiForgeryToken] y Views/Auth/CambiarClave.cshtml no incluye @Html.AntiForgeryToken().
-        // Se afirma el comportamiento actual sin modificar producción; requiere seguimiento futuro.
+        // Sin token antiforgery: debe rechazar con 400 BadRequest.
+        var missingTokenRes = await client.PostAsync("/Auth/CambiarClave", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["NewPassword"] = newPassword,
+            ["ConfirmPassword"] = newPassword
+        }));
+        Assert.Equal(HttpStatusCode.BadRequest, missingTokenRes.StatusCode);
+
+        // Con token antiforgery válido de GET /Auth/CambiarClave: debe redirigir y actualizar contraseña.
+        var getCambiar = await client.GetAsync("/Auth/CambiarClave");
+        getCambiar.EnsureSuccessStatusCode();
+        var csrfToken = ExtractAntiforgeryToken(await getCambiar.Content.ReadAsStringAsync());
+
         var changeRes = await client.PostAsync("/Auth/CambiarClave", new FormUrlEncodedContent(new Dictionary<string, string>
         {
+            ["__RequestVerificationToken"] = csrfToken,
             ["NewPassword"] = newPassword,
             ["ConfirmPassword"] = newPassword
         }));

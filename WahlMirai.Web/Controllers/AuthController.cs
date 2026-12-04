@@ -142,16 +142,15 @@ public class AuthController : Controller
         return View();
     }
 
-    // NOTA: Este endpoint usa ChangePasswordViewModel, que permite desde 6 caracteres
-    // y no aplica la regla de complejidad validada por ProfileController.ChangePassword (RF-M07-01).
     /// <summary>
-    /// Actualiza la contraseña del usuario autenticado usando las validaciones del modelo
-    /// de esta ruta y registra la operación mediante IAuthService (RF-M07-01).
+    /// Actualiza la contraseña del usuario autenticado usando las validaciones de complejidad de
+    /// <see cref="ChangePasswordViewModel"/> y registra la operación mediante IAuthService (RF-M07-01).
     /// </summary>
     /// <param name="model">Nueva contraseña y su confirmación.</param>
     /// <returns>La vista con errores o la redirección al panel del usuario.</returns>
     [Authorize]
     [HttpPost]
+    [ValidateAntiForgeryToken]
     public async Task<IActionResult> CambiarClave(ChangePasswordViewModel model)
     {
         if (!ModelState.IsValid) return View(model);
