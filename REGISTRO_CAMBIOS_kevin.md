@@ -3,6 +3,20 @@
 **Proyecto:** Wahl Mirai — Sistema de Votaciones Digitales Estudiantiles (ASP.NET Core MVC)  
 **Developer:** `Kevin` (dev 1)
 
+## 📅 04 diciembre 2026 14:33:15 -05:00 — Cierre de Brecha CSRF en `AuthController.CambiarClave` y Regresión HTTP (`M01` / `M07`)
+
+- **Corrección de Seguridad CSRF en `WahlMirai.Web`:**
+  - Agregado `[ValidateAntiForgeryToken]` en la acción `[HttpPost] CambiarClave(ChangePasswordViewModel model)` dentro de `WahlMirai.Web/Controllers/AuthController.cs` (cerrando la brecha antiforgery pendiente de R3 en `M01` / `RF-M07-01`).
+  - Retirado el comentario obsoleto sobre longitud mínima de 6 caracteres en `AuthController.CambiarClave`, alineando la documentación con `PasswordComplexityValidator`.
+
+- **Actualización de Prueba de Regresión en `WahlMirai.Tests`:**
+  - Actualizada la prueba en `WahlMirai.Tests/Http/AuthAndSessionHttpTests.cs` (`CambiarClave_Post_MissingAntiforgeryToken_Returns400BadRequest_AndValidTokenSucceeds`) para verificar que `POST /Auth/CambiarClave` sin `__RequestVerificationToken` retorna `400 BadRequest` sin modificar la contraseña, y que con el token válido extraído de `GET /Auth/CambiarClave` redirige (`302`) a `/Elector/Dashboard` y actualiza la clave permitiendo el re-inicio de sesión.
+
+- **Verificación de Pruebas e i18n (`dotnet test`):**
+  - Regresión dirigida (`FullyQualifiedName~CambiarClave_Post_MissingAntiforgeryToken`): **1 superada, 0 fallidos** (`3 s`).
+  - Suite completa (`dotnet test WahlMirai.Tests/WahlMirai.Tests.csproj --no-build`): **`653` superadas / `0` fallidos / `34` omitidas** (pruebas de integración MySQL `[MySqlIntegrationFact]` sin servidor activo; total `687`, `21 s`).
+  - Auditoría i18n (`StaticLocalizationAudit.ps1`): `PASS` (`837 / 837` cadenas cubiertas en `en`, `de`, `fr`, `ja`, `zh`).
+
 ## 📅 02 diciembre 2026 14:14:43 -05:00 — Consolidación de Manuales, Unificación de Ficha 3171695 y Mejora Integral APA 7 (v3.2)
 
 - **Consolidación de Manuales en `docs/Manuales/`:**
